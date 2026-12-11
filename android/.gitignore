@@ -1,0 +1,33 @@
+# OSX
+#
+.DS_Store
+
+# Android/IntelliJ
+#
+build/
+.idea
+.gradle
+local.properties
+*.iml
+*.hprof
+.cxx/
+
+# generated inline modules
+app/src/main/java/inline/
+
+# Bundle artifacts
+*.jsbundle
+
+# Android build artifacts
+.gradle/
+**/build/
+**/.cxx/
+**/.externalNativeBuild/
+
+# Local configuration
+local.properties
+*.iml
+.idea/
+
+# Native build caches
+.kotlin/
