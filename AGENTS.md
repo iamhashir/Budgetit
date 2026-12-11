@@ -14,6 +14,7 @@ These rules apply to all development in this repository. Read them before changi
 - Use `LiquidPressable` for actionable controls: `capsule` for primary actions and category selections, `standard` for cards, `key` for keypad input, `subtle` for rows, icons and small controls.
 - Preserve existing resting geometry. Set `containerStyle` for flex/grid layout and `highlightRadius` to match the surface radius. Jelly motion does not require changing every control into a literal capsule.
 - Use `MotionOverlay` for sheets, dialogs and modal menus. Anchored menus must reuse shared motion tokens. Do not invent separate modal animation systems.
+- Use `LiquidSwipeRow` for transaction swipe actions; allow only one open row and never delete on swipe alone. Use existing category tokens for accents and semantic danger colors only for destructive controls.
 - Preserve the custom navigation bubble and gesture behavior; share physics and feedback tokens rather than applying a second press animation.
 - Centralize reusable timing, spring, deformation and overlay values in `src/theme/tokens/motion.ts`. Extend the shared layer when a genuinely new interaction is required.
 - Use semantic colors and existing spacing, radii, typography and component tokens. Avoid hardcoded one-off styling.

@@ -54,6 +54,16 @@ export const expenseRepository = {
     if (result.changes > 0) notifyChanged();
     return result.changes > 0;
   },
+  async restore(expense: Expense): Promise<void> {
+    validateExpense(expense);
+    const db = await getDatabase();
+    // Restore the original identity and timestamps; never overwrite another row.
+    await db.runAsync(
+      'INSERT INTO expenses (id, amount_cents, currency, category, expense_date, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      expense.id, expense.amountCents, expense.currency, expense.category, expense.date, expense.note, expense.createdAt, expense.updatedAt,
+    );
+    notifyChanged();
+  },
   async delete(id: string): Promise<boolean> {
     const db = await getDatabase();
     const result = await db.runAsync('DELETE FROM expenses WHERE id = ?', id);

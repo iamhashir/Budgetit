@@ -3,8 +3,11 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from 'expo-symbols';
-import type { RootTabParamList } from '../navigation/AppNavigator';
-import type { Category, Expense } from '../database/schema';
+import type { RootTabParamList, RootStackParamList } from '../navigation/types';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useExpenseActions } from '../hooks/useExpenseActions';
+import { UndoBanner } from '../components/transactions/UndoBanner';
+import type { Category } from '../database/schema';
 import { radii, spacing, useDesignSystem } from '../theme';
 import { LiquidPressable } from '../ui/motion';
 import { currentMonth, type Month } from '../services/spending';
@@ -22,13 +25,12 @@ export function HomeScreen({navigation}: BottomTabScreenProps<RootTabParamList,'
   const {colors}=useDesignSystem();
   const [period,setPeriod]=useState(currentMonth);
   const [category,setCategory]=useState<Category|null>(null);
-  const [limit,setLimit]=useState(PAGE_SIZE);
-  const [detail,setDetail]=useState<Expense|null>(null);
-  const [detailVisible,setDetailVisible]=useState(false);
+  const actions=useExpenseActions();
+  const root=navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
   const {expenses,summary,loading,error,refresh}=useMonthlySpending(period);
   const filtered=category ? expenses.filter(expense=>expense.category===category) : expenses;
-  function selectMonth(next:Month){setPeriod(next);setCategory(null);setLimit(PAGE_SIZE);setDetailVisible(false);}
-  function selectCategory(next:Category|null){setCategory(next);setLimit(PAGE_SIZE);}
+  function selectMonth(next:Month){setPeriod(next);setCategory(null);actions.close();}
+  function selectCategory(next:Category|null){setCategory(next);}
   return <ScreenShell title="Home" compact>
     <ScrollView style={styles.flex} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <MonthSelector period={period} onChange={selectMonth}/>
@@ -43,8 +45,8 @@ export function HomeScreen({navigation}: BottomTabScreenProps<RootTabParamList,'
           <Text accessibilityRole="header" style={[styles.title,{color:colors.text}]}>Recent expenses</Text>
           {category && <LiquidPressable profile="capsule" highlightRadius={radii.pill} accessibilityRole="button" accessibilityLabel={category+', clear filter'} onPress={()=>selectCategory(null)} style={[styles.filter,{backgroundColor:colors.primarySoft}]}><Text style={{color:colors.text,fontWeight:'700'}}>{category}</Text><SymbolView name={{ios:'xmark',android:'close',web:'close'}} size={15} tintColor={colors.text}/></LiquidPressable>}
         </View>
-        {filtered.slice(0,limit).map(expense=><ExpenseRow key={expense.id} expense={expense} onPress={()=>{setDetail(expense);setDetailVisible(true);}}/>)}
-        {filtered.length>limit && <LiquidPressable profile="capsule" highlightRadius={radii.md} accessibilityRole="button" onPress={()=>setLimit(filtered.length)} style={[styles.action,{backgroundColor:colors.primarySoft}]}><Text style={{color:colors.text,fontWeight:'800'}}>View all ({filtered.length})</Text></LiquidPressable>}
+        {filtered.slice(0,PAGE_SIZE).map(expense=><ExpenseRow key={expense.id} expense={expense} onPress={()=>actions.open(expense)}/>)}
+        {filtered.length>0 && <LiquidPressable profile="capsule" highlightRadius={radii.md} accessibilityRole="button" onPress={()=>root?.navigate('Transactions',{period,category})} style={[styles.action,{backgroundColor:colors.primarySoft}]}><Text style={{color:colors.text,fontWeight:'800'}}>View all ({filtered.length})</Text></LiquidPressable>}
         {!filtered.length && <View style={[styles.state,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>
           <SymbolView name={{ios:'tray',android:'receipt_long',web:'receipt_long'}} size={34} tintColor={colors.primary}/>
           <Text style={{color:colors.mutedText,fontWeight:'600'}}>No expenses</Text>
@@ -54,7 +56,8 @@ export function HomeScreen({navigation}: BottomTabScreenProps<RootTabParamList,'
         </View>}
       </>}
     </ScrollView>
-    <ExpenseDetails expense={detail} visible={detailVisible} close={()=>setDetailVisible(false)}/>
+    {actions.undo&&<UndoBanner busy={actions.busy} error={actions.visible?'':actions.error} restore={()=>void actions.restore()}/>}
+    <ExpenseDetails expense={actions.detail} visible={actions.visible} close={actions.close} onClosed={actions.closed} edit={()=>actions.edit(id=>root?.navigate('EditExpense',{id}))} remove={()=>void actions.remove()} busy={actions.busy} error={actions.error}/>
   </ScreenShell>;
 }
 const styles=StyleSheet.create({

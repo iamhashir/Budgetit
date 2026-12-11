@@ -4,9 +4,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { radii, spacing, useDesignSystem } from '../../theme';
 import { LiquidPressable, MotionOverlay } from '../../ui/motion';
 
-export function ExpenseSheet({ visible, title, close, children }: PropsWithChildren<{ visible: boolean; title: string; close: () => void }>) {
+export function ExpenseSheet({ visible, title, close, onClosed, children }: PropsWithChildren<{ visible: boolean; title: string; close: () => void; onClosed?: () => void }>) {
   const { colors } = useDesignSystem();
-  return <MotionOverlay visible={visible} onDismiss={close} profile="sheet">
+  return <MotionOverlay visible={visible} onDismiss={close} onClosed={onClosed} profile="sheet">
       <SafeAreaView edges={['bottom','left','right']} accessibilityViewIsModal style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={[styles.handle, { backgroundColor: colors.border }]}/>
         <View style={styles.header}>

@@ -54,7 +54,7 @@ The UI foundation is designed around:
 - React Native
 - Expo SDK 57
 - TypeScript
-- React Navigation
+- React Navigation (bottom tabs and native stack)
 - react-native-safe-area-context
 - react-native-screens
 - React Native Reanimated and Worklets
@@ -158,6 +158,10 @@ The Add screen saves expenses locally through SQLite. Authentication and cloud e
 ## Home dashboard
 
 Home reads the selected calendar month's expenses from SQLite using a parameterized date-range query. `src/services/spending.ts` owns integer-fils aggregation and date-range formatting; `useMonthlySpending` refreshes on repository mutations and screen focus. No fabricated data is shown. Month navigation, category filtering, recent transactions and a read-only expense details sheet use the shared motion layer. Daily bars and category proportions are rendered without additional chart dependencies. Editing/deleting transactions, budgets and cloud sync remain separate future work.
+
+## Transaction management
+
+Home → View all opens a native-stack history screen with calendar month, category, search and sort controls. SectionList virtualizes rows; swipe left to reveal an Edit action (disabled under reduced motion). Deletion always requires explicit confirmation. The details sheet exposes edit and confirmed delete actions. Editing reuses the Add form and updates the same SQLite ID. Undo restores the last deleted record with its original ID and timestamps while the originating screen remains mounted; it is not a persistent recycle bin. Repository invalidation refreshes Home and history. Native stack uses existing screens/safe-area dependencies; reduced motion disables screen transitions. No database schema changes.
 
 ## Local expense storage
 

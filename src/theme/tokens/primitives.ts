@@ -19,6 +19,10 @@ export const primitiveColors = {
   rose550: '#D455A0',
   rose600: '#E15B9F',
   rose650: '#EE72AC',
+  dangerLight: '#9D3855',
+  dangerDark: '#F3A2B4',
+  dangerSoftLight: '#F8E5EB',
+  dangerSoftDark: '#482532',
 
   darkSurface: '#281A2A',
   darkPrimarySoft: '#512C55',
