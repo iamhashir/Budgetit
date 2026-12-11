@@ -1,5 +1,5 @@
 import { useDeferredValue, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, SectionList, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, SectionList, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SymbolView } from 'expo-symbols';
 import { CATEGORIES, type Category } from '../database/schema';
@@ -7,7 +7,7 @@ import type { RootStackParamList } from '../navigation/types';
 import { radii, spacing, useDesignSystem } from '../theme';
 import { expenseCategoryColors } from '../theme/tokens/expense';
 import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
-import { LiquidPressable, LiquidSwipeRow } from '../ui/motion';
+import { LiquidPressable, LiquidSwipeRow, LoadingSkeleton } from '../ui/motion';
 import { MonthSelector } from '../components/home/MonthSelector';
 import { ExpenseRow, expenseDateLabel } from '../components/home/ExpenseRow';
 import { ExpenseDetails } from '../components/home/ExpenseDetails';
@@ -26,7 +26,7 @@ export function TransactionsScreen({navigation,route}:NativeStackScreenProps<Roo
   const [query,setQuery]=useState('');
   const deferred=useDeferredValue(query);
   const [sort,setSort]=useState<TransactionSort>('newest');
-  const {expenses,loading,error,refresh}=useMonthlySpending(period);
+  const {expenses,loading,error,refreshing,refresh}=useMonthlySpending(period);
   const actions=useExpenseActions();
   const activeRow=useRef<SwipeableMethods|null>(null);
   function closeRow(){activeRow.current?.close();activeRow.current=null;}
@@ -44,21 +44,21 @@ export function TransactionsScreen({navigation,route}:NativeStackScreenProps<Roo
         {query.length>0&&<LiquidPressable profile="subtle" accessibilityRole="button" accessibilityLabel="Clear search" onPress={()=>setQuery('')} style={styles.clear}><SymbolView name={{ios:'xmark',android:'close',web:'close'}} size={20} tintColor={colors.mutedText}/></LiquidPressable>}
       </View>
     </View>
-    <SectionList sections={sections} keyExtractor={item=>item.id} stickySectionHeadersEnabled={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} style={styles.flex} contentContainerStyle={styles.list} onScrollBeginDrag={closeRow}
+    <SectionList sections={sections} keyExtractor={item=>item.id} stickySectionHeadersEnabled={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} style={styles.flex} contentContainerStyle={styles.list} onScrollBeginDrag={closeRow} refreshing={refreshing} onRefresh={refresh}
       ListHeaderComponent={<View style={styles.controls}>
       <MonthSelector period={period} onChange={next=>{closeRow();setPeriod(next);}}/>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.chips}>
         {[null,...CATEGORIES].map(c=>{const active=category===c;const tint=c?expenseCategoryColors[mode][c]:colors.primary;return <LiquidPressable key={c??'all'} profile="capsule" highlightRadius={radii.pill} accessibilityRole="button" accessibilityState={{selected:active}} onPress={()=>{closeRow();setCategory(c);}} style={[styles.chip,{backgroundColor:active?colors.primarySoft:colors.surfaceGlass,borderColor:active?tint:colors.border}]}>{c&&<View style={[styles.dot,{backgroundColor:tint}]}/>}<Text style={{color:colors.text,fontWeight:active?'800':'600'}}>{c??'All'}</Text></LiquidPressable>;})}
       </ScrollView>
       <View style={[styles.summary,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.glassBorder}]}>
-        <Text style={{color:colors.mutedText,fontSize:13}}>Total spending{!loading&&!error?` · ${filtered.length}`:''}</Text>
+        <Text style={{color:colors.mutedText,fontSize:13}}>Total spending{refreshing?' · Updating…':''}{!loading&&!error?` · ${filtered.length}`:''}</Text>
         {loading||error?<Text style={{color:colors.mutedText,fontSize:30}}>—</Text>:<Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.55} style={{color:colors.text,fontSize:30,fontWeight:'800',fontVariant:['tabular-nums']}}>{formatAED(total)}</Text>}
         <View style={styles.sort}>{sorts.map(s=><LiquidPressable key={s.value} profile="subtle" highlightRadius={radii.pill} accessibilityRole="button" accessibilityState={{selected:sort===s.value}} onPress={()=>{closeRow();setSort(s.value);}} style={[styles.sortOption,{backgroundColor:sort===s.value?colors.primarySoft:colors.transparent}]}><Text style={{color:sort===s.value?colors.text:colors.mutedText,fontWeight:sort===s.value?'800':'600'}}>{s.label}</Text></LiquidPressable>)}</View>
       </View>
       </View>}
       renderSectionHeader={({section})=><Text accessibilityRole="header" style={[styles.heading,{color:colors.mutedText}]}>{sort==='highest'?section.title:expenseDateLabel(section.title)}</Text>}
       renderItem={({item})=><View style={{marginBottom:spacing.sm}}><LiquidSwipeRow onOpen={rowOpened} onClose={rowClosed} onEdit={()=>{closeRow();navigation.navigate('EditExpense',{id:item.id});}}><ExpenseRow expense={item} onPress={()=>{closeRow();actions.open(item);}}/></LiquidSwipeRow></View>}
-      ListEmptyComponent={loading?<ActivityIndicator color={colors.primary}/>:error?<LiquidPressable profile="capsule" accessibilityRole="button" onPress={refresh} style={styles.empty}><Text style={{color:colors.text}}>Unable to load expenses. Try again</Text></LiquidPressable>:<View style={styles.empty}><Text style={{color:colors.mutedText}}>No matching expenses</Text></View>}/>
+      ListEmptyComponent={loading?<LoadingSkeleton kind="list"/>:error?<LiquidPressable profile="capsule" accessibilityRole="button" onPress={refresh} style={styles.empty}><Text style={{color:colors.text}}>Unable to load expenses. Try again</Text></LiquidPressable>:<View style={styles.empty}><Text style={{color:colors.mutedText}}>No matching expenses</Text></View>}/>
     {actions.undo&&<UndoBanner busy={actions.busy} error={actions.visible?'':actions.error} restore={()=>void actions.restore()}/>}
     </KeyboardAvoidingView>
     <ExpenseDetails expense={actions.detail} visible={actions.visible} close={actions.close} onClosed={actions.closed} edit={()=>actions.edit(id=>navigation.navigate('EditExpense',{id}))} remove={()=>void actions.remove()} busy={actions.busy} error={actions.error}/>

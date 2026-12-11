@@ -70,7 +70,7 @@ import { LiquidPressable, MotionOverlay } from '../ui/motion';
 
 ### Device verification
 
-Check rapid taps, long press/release, canceled touches while scrolling, disabled/save states, keypad and calendar grid alignment, sheet open/close via Done, Android Back and backdrop, navigation drag, dark/light appearance, and reduced motion. TypeScript passing is not proof of physical-device rendering or haptic quality. This change intentionally preserves current drawer shape and navigation design; drag-to-dismiss drawers can be added separately after approval.
+Check rapid taps, long press/release, canceled touches while scrolling, disabled/save states, keypad and calendar grid alignment, sheet open/close via Done, Android Back and backdrop, navigation drag, dark/light appearance, and reduced motion. TypeScript passing is not proof of physical-device rendering or haptic quality. This change intentionally preserves current drawer shape and navigation design; handle-based drag-to-dismiss is supported.
 
 ## Financial dashboard motion
 
@@ -81,3 +81,7 @@ Check rapid taps, long press/release, canceled touches while scrolling, disabled
 Use semantic text and muted text for content, existing glass surfaces for grouped controls and category tokens only for icons/selection. Use the new danger/dangerSoft semantic pair solely for destructive actions; do not use decorative warning colors. Native stack handles screen navigation, SectionList handles history virtualization, shared motion primitives handle local presses and overlays. Keep the Add form reusable for editing.
 
 `LiquidSwipeRow` wraps Gesture Handler's ReanimatedSwipeable, uses centralized gesture parameters and disables swipe under reduced motion. Keep one row open at a time and never commit destructive operations on a swipe alone.
+
+## UX refinement
+
+Shared SheetDragHandle uses Gesture Handler inside the modal root; pan is handle-only, uses motion.drawer thresholds and respects reduced motion and busy states. LiquidPressable adds restrained touch-direction tilt and shift using motion.touch. LoadingSkeleton uses semantic surfaces without perpetual shimmer. Keep cached values visible only for their own month; mark refresh in progress and never show an error as zero spending.

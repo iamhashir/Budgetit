@@ -29,10 +29,11 @@ export function AmountInput({ value, disabled, open }: { value: string; disabled
     <LinearGradient colors={colors.bubbleGradient} style={styles.accent}/>
   </LiquidPressable>;
 }
-export function NumericKeypad({ visible, value, onChange, close }: { visible: boolean; value: string; onChange: (key: string) => void; close: () => void }) {
+export function NumericKeypad({ visible, value, onChange, close, recent=[], onPreset }: { visible: boolean; value: string; onChange: (key: string) => void; close: () => void; recent?:string[]; onPreset?: (amount:string)=>void }) {
   const { colors } = useDesignSystem();
   return <ExpenseSheet visible={visible} title="Expense amount" close={close}>
     <Text accessibilityLiveRegion="polite" numberOfLines={1} adjustsFontSizeToFit style={[styles.preview, { color: colors.text }]}>AED {value || '0.00'}</Text>
+    {recent.length>0&&onPreset&&<View style={styles.recent}><Text style={{color:colors.mutedText,fontSize:13,fontWeight:'600'}}>Recent amounts</Text><View style={styles.recentRow}>{recent.map(amount=><LiquidPressable key={amount} profile="capsule" highlightRadius={radii.pill} accessibilityRole="button" accessibilityLabel={'AED '+amount} onPress={()=>onPreset(amount)} style={[styles.preset,{backgroundColor:colors.primarySoft}]}><Text style={{color:colors.text,fontWeight:'700',fontVariant:['tabular-nums']}}>{amount}</Text></LiquidPressable>)}</View></View>}
     {['123', '456', '789', '.0⌫'].map(row => <View key={row} style={styles.keyRow}>{Array.from(row).map(key => <View key={key} style={{ flex: 1 }}>
       <LiquidPressable profile="key" highlightRadius={radii.md} accessibilityRole="button" accessibilityLabel={key === '⌫' ? 'Backspace' : key === '.' ? 'Decimal point' : key}
         onPress={() => onChange(key === '⌫' ? 'back' : key)}
@@ -48,6 +49,9 @@ const styles = StyleSheet.create({
   amount: { fontSize: 46, fontWeight: '800', fontVariant: ['tabular-nums'], flexShrink: 1 },
   accent: { width: 84, height: 3, borderRadius: 2 },
   preview: { textAlign: 'center', fontSize: 32, fontWeight: '800', marginVertical: spacing.md, fontVariant: ['tabular-nums'] },
+  recent:{gap:spacing.xs,marginBottom:spacing.md},
+  recentRow:{flexDirection:'row',flexWrap:'wrap',gap:spacing.sm},
+  preset:{minHeight:44,borderRadius:radii.pill,paddingHorizontal:spacing.md,alignItems:'center',justifyContent:'center'},
   keyRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm },
   key: { minHeight: 58, borderRadius: radii.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });

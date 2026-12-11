@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { radii, spacing, useDesignSystem } from '../../theme';
-import { parseAmountCents, type Category, type Expense } from '../../database/schema';
+import { parseAmountCents, type Expense } from '../../database/schema';
 import { expenseRepository } from '../../repositories/expenseRepository';
 import { AmountInput, NumericKeypad, nextAmount } from './AmountInput';
 import { CategorySelector } from './CategorySelector';
@@ -11,15 +11,23 @@ import { ExpenseDatePicker } from './ExpenseDatePicker';
 import { ExpenseNote } from './ExpenseNote';
 import { SaveExpenseButton } from './SaveExpenseButton';
 import { dateKey, fromDateKey, yesterdayKey } from './dates';
-import { LiquidPressable, successFeedback, tapFeedback } from '../../ui/motion';
+import { useExpenseDraft } from '../../hooks/useExpenseDraft';
+import { recentAmounts } from '../../services/expenseDraft';
+import { LiquidPressable, LoadingSkeleton, successFeedback, tapFeedback } from '../../ui/motion';
 
 export function ExpenseForm({ initial, onSaved }: { initial?: Expense; onSaved?: () => void }) {
   const {colors}=useDesignSystem();
   const insets=useSafeAreaInsets();
-  const [amount,setAmount]=useState(initial ? (initial.amountCents/100).toFixed(2) : '');
-  const [category,setCategory]=useState<Category>(initial?.category ?? 'Food');
-  const [date,setDate]=useState(()=>initial?.date ?? dateKey(new Date()));
-  const [note,setNote]=useState(initial?.note ?? '');
+  const {draft,ready,warning,change,resetAfterSave}=useExpenseDraft(initial);
+  const {amount,category,date,note}=draft;
+  const [recent,setRecent]=useState<string[]>([]);
+  const revision=useSyncExternalStore(expenseRepository.subscribe,expenseRepository.getRevision,expenseRepository.getRevision);
+  useEffect(()=>{
+    if(initial)return;
+    let active=true;
+    void expenseRepository.getRecent().then(expenses=>{if(active)setRecent(recentAmounts(expenses));}).catch(()=>{if(active)setRecent([]);});
+    return()=>{active=false;};
+  },[initial,revision]);
   const [error,setError]=useState('');
   const [saving,setSaving]=useState(false);
   const [saved,setSaved]=useState(false);
@@ -27,12 +35,12 @@ export function ExpenseForm({ initial, onSaved }: { initial?: Expense; onSaved?:
   const lock=useRef(false);
   const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
   useEffect(()=>()=>{if(timer.current)clearTimeout(timer.current);},[]);
-  const disabled=saving||saved;
+  const disabled=!ready||saving||saved;
   const today=dateKey(new Date());
   const dateLabel=date===today?'Today':date===yesterdayKey()?'Yesterday':fromDateKey(date).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
   function open(which:'amount'|'date'){Keyboard.dismiss();tapFeedback();setSheet(which);}
   async function save(){
-    if(lock.current||saved)return;
+    if(lock.current||saved||!ready)return;
     const amountCents=parseAmountCents(amount);
     if(amountCents===null){setError('Enter a valid positive amount with up to 2 decimal places.');return;}
     lock.current=true;setSaving(true);setError('');Keyboard.dismiss();
@@ -44,33 +52,35 @@ export function ExpenseForm({ initial, onSaved }: { initial?: Expense; onSaved?:
         onSaved?.();
         return;
       }
-      await expenseRepository.add(input);
-      setAmount('');setNote('');setDate(dateKey(new Date()));setSaved(true);successFeedback();
+      await expenseRepository.add(input,true);
+      resetAfterSave();setSaved(true);successFeedback();
       timer.current=setTimeout(()=>{setSaved(false);lock.current=false;timer.current=null;},1000);
     }catch{setError('Unable to save expense. Please try again.');lock.current=false;}
     finally{setSaving(false);}
   }
+  if(!ready)return <LoadingSkeleton kind="list"/>;
   return <>
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS==='ios'?'padding':undefined}>
       <ScrollView style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <AmountInput value={amount} disabled={disabled} open={()=>open('amount')}/>
         <Text accessibilityRole="header" style={[styles.label,{color:colors.text}]}>Category</Text>
-        <CategorySelector value={category} disabled={disabled} onChange={setCategory}/>
+        <CategorySelector value={category} disabled={disabled} onChange={category=>change({category})}/>
         <LiquidPressable profile="subtle" haptic="none" highlightRadius={radii.md} disabled={disabled} accessibilityRole="button" accessibilityLabel={`Date, ${dateLabel}, ${date}`} onPress={()=>open('date')} style={[styles.dateRow,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>
           <SymbolView name={{ios:'calendar',android:'calendar_today',web:'calendar_today'}} size={21} tintColor={colors.primary}/>
           <Text style={{flex:1,color:colors.text,fontSize:15,fontWeight:'700'}}>{dateLabel}</Text>
           <Text style={{color:colors.mutedText,fontSize:13}}>{fromDateKey(date).toLocaleDateString(undefined,{day:'numeric',month:'short'})}</Text>
           <SymbolView name={{ios:'chevron.right',android:'chevron_right',web:'chevron_right'}} size={19} tintColor={colors.mutedText}/>
         </LiquidPressable>
-        <ExpenseNote value={note} disabled={disabled} onChange={setNote}/>
+        <ExpenseNote value={note} disabled={disabled} onChange={note=>change({note})}/>
       </ScrollView>
       <View style={[styles.footer,{paddingBottom:initial ? 0 : Math.max(0,insets.bottom-8)}]}>
+        {warning&&!initial?<Text accessibilityRole="alert" style={{color:colors.mutedText,fontSize:13}}>Draft recovery unavailable. You can still save your expense.</Text>:null}
         {error?<Text accessibilityRole="alert" style={{color:colors.secondary,fontWeight:'600',fontSize:14}}>{error}</Text>:null}
         <SaveExpenseButton editing={Boolean(initial)} saving={saving} saved={saved} disabled={disabled} onPress={save}/>
       </View>
     </KeyboardAvoidingView>
-    <NumericKeypad visible={sheet==='amount'} value={amount} close={()=>setSheet(null)} onChange={key=>{setAmount(current=>nextAmount(current,key));setError('');}}/>
-    <ExpenseDatePicker visible={sheet==='date'} value={date} select={setDate} close={()=>setSheet(null)}/>
+    <NumericKeypad visible={sheet==='amount'} value={amount} close={()=>setSheet(null)} recent={initial?[]:recent} onPreset={amount=>{change({amount});setError('');setSheet(null);}} onChange={key=>{change(current=>({amount:nextAmount(current.amount,key)}));setError('');}}/>
+    <ExpenseDatePicker visible={sheet==='date'} value={date} select={date=>change({date})} close={()=>setSheet(null)}/>
   </>;
 }
 const styles=StyleSheet.create({

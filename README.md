@@ -209,3 +209,7 @@ The development app has a separate Android package ID and SQLite database, so it
 ### Caching and verification
 
 npm download caching is keyed using package.json because no lockfile is tracked. Both Android builds use setup-gradle and explicitly enable Gradle's build cache. The first build may still be slow, and cache misses or native changes can require full compilation. Fast checks do not prove that Android compiles or that SQLite works on a physical device; run a release build and device smoke test before distributing native changes.
+
+## UX refinement
+
+Existing expense sheets support handle-only drag dismissal, touch-position jelly response, static loading skeletons and same-month cached data while refresh runs. New expense drafts persist in the v2 SQLite migration, and successful Add saves clear the draft in the same transaction. Recent real expense amounts appear in the keypad. Edit forms remain independent. Database v2 is not readable by older builds; do not downgrade without a compatible migration or backup. No additional native libraries were required. Device test: drag/short-release/back/Done, rapid keypad and process restart, successful save then restart (no duplicate draft), month switching and add/edit/delete refresh, reduced motion.

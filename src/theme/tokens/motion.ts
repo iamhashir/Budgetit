@@ -31,6 +31,8 @@ export const motion = {
     key: { scaleX: 1.025, scaleY: 0.91, bloom: 0.24 },
     subtle: { scaleX: 1.008, scaleY: 0.97, bloom: 0.12 },
   },
+  touch: { tiltDegrees: 1.2, lateralShift: 2, bloomStart: 0.75, bloomEnd: 1.4 },
+  drawer: { activation: 8, dismissDistance: 90, dismissVelocity: 850, maxDrag: 260, resistance: 0.3 },
   overlay: {
     sheet: { offset: 36, scale: 1 },
     dialog: { offset: 8, scale: 0.94 },
