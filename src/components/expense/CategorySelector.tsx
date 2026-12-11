@@ -5,14 +5,7 @@ import { radii, spacing, useDesignSystem } from '../../theme';
 import { expenseCategoryColors } from '../../theme/tokens/expense';
 import { LiquidPressable } from '../../ui/motion';
 
-const icons = {
-  Food: { ios: 'fork.knife', android: 'restaurant', web: 'restaurant' },
-  Transport: { ios: 'car.fill', android: 'directions_car', web: 'directions_car' },
-  Shopping: { ios: 'bag.fill', android: 'shopping_bag', web: 'shopping_bag' },
-  Bills: { ios: 'doc.text.fill', android: 'receipt_long', web: 'receipt_long' },
-  Health: { ios: 'heart.fill', android: 'favorite', web: 'favorite' },
-  Other: { ios: 'ellipsis.circle', android: 'more_horiz', web: 'more_horiz' },
-} as const;
+import { categoryIcons } from './categoryIcons';
 export function CategorySelector({ value, onChange, disabled }: { value: Category; onChange: (value: Category) => void; disabled: boolean }) {
   const { colors, mode } = useDesignSystem();
   const { width, fontScale } = useWindowDimensions();
@@ -27,7 +20,7 @@ export function CategorySelector({ value, onChange, disabled }: { value: Categor
           <LiquidPressable profile="capsule" highlightRadius={radii.lg} accessibilityRole="radio" accessibilityLabel={category} accessibilityState={{ checked: active, disabled }} disabled={disabled}
             onPress={() => onChange(category)}
             style={[styles.card, { borderColor: active ? tint : colors.border, backgroundColor: active ? colors.primarySoft : colors.surfaceGlassStrong }]}>
-            <View style={[styles.icon, { backgroundColor: tint + '20' }]}><SymbolView name={icons[category]} size={24} tintColor={tint}/></View>
+            <View style={[styles.icon, { backgroundColor: tint + '20' }]}><SymbolView name={categoryIcons[category]} size={24} tintColor={tint}/></View>
             {active && <View pointerEvents="none" style={styles.check}><SymbolView name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }} size={16} tintColor={tint}/></View>}
             <Text style={{ color: colors.text, fontSize: 13, fontWeight: active ? '800' : '600', textAlign: 'center' }}>{category}</Text>
           </LiquidPressable>

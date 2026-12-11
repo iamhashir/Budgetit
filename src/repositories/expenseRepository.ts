@@ -4,7 +4,26 @@ import { validateExpense, type Expense, type ExpenseInput } from '../database/sc
 
 const columns = 'id, amount_cents AS amountCents, currency, category, expense_date AS date, note, created_at AS createdAt, updated_at AS updatedAt';
 
+let revision = 0;
+const listeners = new Set<() => void>();
+function notifyChanged() {
+  revision++;
+  for (const listener of listeners) listener();
+}
+
 export const expenseRepository = {
+  subscribe(listener: () => void): () => void {
+    listeners.add(listener);
+    return () => { listeners.delete(listener); };
+  },
+  getRevision(): number { return revision; },
+  async getForDateRange(start: string, end: string): Promise<Expense[]> {
+    const db = await getDatabase();
+    return db.getAllAsync<Expense>(
+      `SELECT ${columns} FROM expenses WHERE expense_date >= ? AND expense_date <= ? ORDER BY expense_date DESC, created_at DESC, id DESC`,
+      start, end,
+    );
+  },
   async add(input: ExpenseInput): Promise<Expense> {
     validateExpense(input);
     const db = await getDatabase();
@@ -14,6 +33,7 @@ export const expenseRepository = {
       'INSERT INTO expenses (id, amount_cents, currency, category, expense_date, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
       expense.id, expense.amountCents, expense.currency, expense.category, expense.date, expense.note, now, now,
     );
+    notifyChanged();
     return expense;
   },
   async getAll(): Promise<Expense[]> {
@@ -31,11 +51,13 @@ export const expenseRepository = {
       'UPDATE expenses SET amount_cents = ?, currency = ?, category = ?, expense_date = ?, note = ?, updated_at = ? WHERE id = ?',
       input.amountCents, input.currency, input.category, input.date, input.note, new Date().toISOString(), id,
     );
+    if (result.changes > 0) notifyChanged();
     return result.changes > 0;
   },
   async delete(id: string): Promise<boolean> {
     const db = await getDatabase();
     const result = await db.runAsync('DELETE FROM expenses WHERE id = ?', id);
+    if (result.changes > 0) notifyChanged();
     return result.changes > 0;
   },
 };

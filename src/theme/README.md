@@ -71,3 +71,7 @@ import { LiquidPressable, MotionOverlay } from '../ui/motion';
 ### Device verification
 
 Check rapid taps, long press/release, canceled touches while scrolling, disabled/save states, keypad and calendar grid alignment, sheet open/close via Done, Android Back and backdrop, navigation drag, dark/light appearance, and reduced motion. TypeScript passing is not proof of physical-device rendering or haptic quality. This change intentionally preserves current drawer shape and navigation design; drag-to-dismiss drawers can be added separately after approval.
+
+## Financial dashboard motion
+
+`motion.chart.revealMs` and the exported `useChartReveal` hook define a shared, reduced-motion-aware chart reveal. Chart geometry must represent actual data, and animation must never alter financial values. Home uses existing category colors and icons, glass surfaces and LiquidPressable profiles; no new palette or navigation design.

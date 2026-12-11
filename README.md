@@ -77,6 +77,9 @@ Budgetit/
 │   │   ├── AddScreen.tsx
 │   │   └── SettingsScreen.tsx
 │   ├── components/expense/
+│   ├── components/home/
+│   ├── hooks/
+│   ├── services/
 │   ├── database/
 │   ├── repositories/
 │   ├── ui/motion/
@@ -141,7 +144,7 @@ Before adding headings, onboarding text, empty states, button labels, helper tex
 
 The current application includes:
 
-1. Home screen shell
+1. Home dashboard with monthly totals, daily spending bars, category filters and recent expense details
 2. Add expense form with amount keypad, category selection, date picker and notes
 3. Settings screen shell
 4. Bottom-tab navigation
@@ -151,6 +154,10 @@ The current application includes:
 8. Shared liquid interaction architecture
 
 The Add screen saves expenses locally through SQLite. Authentication and cloud expense access are disabled; the Convex configuration and schema are retained for future synchronization.
+
+## Home dashboard
+
+Home reads the selected calendar month's expenses from SQLite using a parameterized date-range query. `src/services/spending.ts` owns integer-fils aggregation and date-range formatting; `useMonthlySpending` refreshes on repository mutations and screen focus. No fabricated data is shown. Month navigation, category filtering, recent transactions and a read-only expense details sheet use the shared motion layer. Daily bars and category proportions are rendered without additional chart dependencies. Editing/deleting transactions, budgets and cloud sync remain separate future work.
 
 ## Local expense storage
 
