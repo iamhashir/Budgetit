@@ -108,4 +108,20 @@ The initial scaffold includes:
 6. Safe-area handling
 7. Accessibility-oriented spacing, scaling, and touch targets
 
-No budgeting logic, persistence, forms, financial calculations, authentication, or backend integration has been added yet.
+The Add screen saves expenses locally through SQLite. Authentication and cloud expense access are disabled; the Convex configuration and schema are retained for future synchronization.
+
+## Local expense storage
+
+- `src/database/`: schema, migrations and a lazily initialized SQLite connection.
+- `src/repositories/expenseRepository.ts`: validated, parameterized create/read/update/delete operations.
+- Amounts are stored as integer fils, with AED as the initial single currency; UUIDs provide stable record identifiers for future sync.
+- Records survive app restarts. Uninstalling or clearing app data may remove them; cloud backup and database encryption are not implemented.
+- Android and iOS are the target platforms for this change. Browser SQLite support requires additional web configuration and is not validated.
+
+### Device smoke test
+
+1. Open Add in airplane mode, enter AED 25.50, select a category and save.
+2. Confirm the saved total and note. Try a rapid double tap; only one record should be written.
+3. Force-stop and reopen the app, return to Add and verify the record persists.
+4. Try a zero amount, more than two decimal places, and an invalid date. Verify rejection without saving.
+5. Verify Home → Add → Settings navigation and light/dark themes.
