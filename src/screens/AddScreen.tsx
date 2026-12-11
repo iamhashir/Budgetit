@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { radii, spacing, useDesignSystem } from '../theme';
@@ -12,7 +12,7 @@ import { ExpenseDatePicker } from '../components/expense/ExpenseDatePicker';
 import { ExpenseNote } from '../components/expense/ExpenseNote';
 import { SaveExpenseButton } from '../components/expense/SaveExpenseButton';
 import { dateKey, fromDateKey, yesterdayKey } from '../components/expense/dates';
-import { successFeedback, tapFeedback } from '../components/expense/feedback';
+import { LiquidPressable, successFeedback, tapFeedback } from '../ui/motion';
 
 export function AddScreen() {
   const {colors}=useDesignSystem();
@@ -50,12 +50,12 @@ export function AddScreen() {
         <AmountInput value={amount} disabled={disabled} open={()=>open('amount')}/>
         <Text accessibilityRole="header" style={[styles.label,{color:colors.text}]}>Category</Text>
         <CategorySelector value={category} disabled={disabled} onChange={setCategory}/>
-        <Pressable disabled={disabled} accessibilityRole="button" accessibilityLabel={`Date, ${dateLabel}, ${date}`} onPress={()=>open('date')} style={({pressed})=>[styles.dateRow,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border,opacity:pressed?0.8:1}]}>
+        <LiquidPressable profile="subtle" haptic="none" highlightRadius={radii.md} disabled={disabled} accessibilityRole="button" accessibilityLabel={`Date, ${dateLabel}, ${date}`} onPress={()=>open('date')} style={[styles.dateRow,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>
           <SymbolView name={{ios:'calendar',android:'calendar_today',web:'calendar_today'}} size={21} tintColor={colors.primary}/>
           <Text style={{flex:1,color:colors.text,fontSize:15,fontWeight:'700'}}>{dateLabel}</Text>
           <Text style={{color:colors.mutedText,fontSize:13}}>{fromDateKey(date).toLocaleDateString(undefined,{day:'numeric',month:'short'})}</Text>
           <SymbolView name={{ios:'chevron.right',android:'chevron_right',web:'chevron_right'}} size={19} tintColor={colors.mutedText}/>
-        </Pressable>
+        </LiquidPressable>
         <ExpenseNote value={note} disabled={disabled} onChange={setNote}/>
       </ScrollView>
       <View style={[styles.footer,{paddingBottom:Math.max(0,insets.bottom-8)}]}>

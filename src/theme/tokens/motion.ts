@@ -24,6 +24,21 @@ export const motion = {
       mass: 0.48,
     },
   },
+  // A single material, with intensity adjusted to the control's purpose.
+  press: {
+    standard: { scaleX: 1.025, scaleY: 0.94, bloom: 0.22 },
+    capsule: { scaleX: 1.045, scaleY: 0.89, bloom: 0.32 },
+    key: { scaleX: 1.025, scaleY: 0.91, bloom: 0.24 },
+    subtle: { scaleX: 1.008, scaleY: 0.97, bloom: 0.12 },
+  },
+  overlay: {
+    sheet: { offset: 36, scale: 1 },
+    dialog: { offset: 8, scale: 0.94 },
+    menu: { offset: 6, scale: 0.97 },
+    fadeMs: 160,
+    spring: { damping: 23, stiffness: 240, mass: 0.8 },
+  },
+  contentPulse: { scale: 1.025, riseMs: 65, settleMs: 100 },
   interaction: {
     rapidTapGuardMs: 320,
     dragActivationOffset: 8,

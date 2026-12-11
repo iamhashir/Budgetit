@@ -3,8 +3,7 @@ import { SymbolView } from 'expo-symbols';
 import { CATEGORIES, type Category } from '../../database/schema';
 import { radii, spacing, useDesignSystem } from '../../theme';
 import { expenseCategoryColors } from '../../theme/tokens/expense';
-import { MotionPressable } from './MotionPressable';
-import { tapFeedback } from './feedback';
+import { LiquidPressable } from '../../ui/motion';
 
 const icons = {
   Food: { ios: 'fork.knife', android: 'restaurant', web: 'restaurant' },
@@ -25,13 +24,13 @@ export function CategorySelector({ value, onChange, disabled }: { value: Categor
         const active = value === category;
         const tint = expenseCategoryColors[mode][category];
         return <View key={category} style={{ flex: 1, minWidth: 0 }}>
-          <MotionPressable accessibilityRole="radio" accessibilityLabel={category} accessibilityState={{ checked: active, disabled }} disabled={disabled}
-            onPress={() => { tapFeedback(); onChange(category); }}
+          <LiquidPressable profile="capsule" highlightRadius={radii.lg} accessibilityRole="radio" accessibilityLabel={category} accessibilityState={{ checked: active, disabled }} disabled={disabled}
+            onPress={() => onChange(category)}
             style={[styles.card, { borderColor: active ? tint : colors.border, backgroundColor: active ? colors.primarySoft : colors.surfaceGlassStrong }]}>
             <View style={[styles.icon, { backgroundColor: tint + '20' }]}><SymbolView name={icons[category]} size={24} tintColor={tint}/></View>
             {active && <View pointerEvents="none" style={styles.check}><SymbolView name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }} size={16} tintColor={tint}/></View>}
             <Text style={{ color: colors.text, fontSize: 13, fontWeight: active ? '800' : '600', textAlign: 'center' }}>{category}</Text>
-          </MotionPressable>
+          </LiquidPressable>
         </View>;
       })}
     </View>)}
