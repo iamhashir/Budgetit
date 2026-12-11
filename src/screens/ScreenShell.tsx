@@ -1,6 +1,8 @@
 import type { PropsWithChildren } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { SymbolView } from 'expo-symbols';
+import { LiquidPressable } from '../ui/motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -14,9 +16,11 @@ import {
 type ScreenShellProps = PropsWithChildren<{
   title: string;
   compact?: boolean;
+  onBack?: () => void;
+  standalone?: boolean;
 }>;
 
-export function ScreenShell({ title, children, compact = false }: ScreenShellProps) {
+export function ScreenShell({ title, children, compact = false, onBack, standalone = false }: ScreenShellProps) {
   const { colors } = useDesignSystem();
 
   return (
@@ -45,9 +49,9 @@ export function ScreenShell({ title, children, compact = false }: ScreenShellPro
         />
       </View>
 
-      <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
-        <View style={styles.content}>
-          {compact ? <Text accessibilityRole="header" style={[styles.compactTitle, { color: colors.text }]}>{title}</Text> : <View style={[styles.headerShadow, { shadowColor: colors.navShadow }]}>
+      <SafeAreaView edges={standalone ? ['top','left','right','bottom'] : ['top', 'left', 'right']} style={styles.safeArea}>
+        <View style={[styles.content, standalone && {paddingBottom:spacing.sm}]}>
+          {compact ? <View style={styles.compactHeader}>{onBack && <LiquidPressable profile="subtle" highlightRadius={radii.pill} accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={[styles.back,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}><SymbolView name={{ios:'chevron.left',android:'chevron_left',web:'chevron_left'}} size={24} tintColor={colors.text}/></LiquidPressable>}<Text accessibilityRole="header" style={[styles.compactTitle, { color: colors.text }]}>{title}</Text></View> : <View style={[styles.headerShadow, { shadowColor: colors.navShadow }]}>
             <LinearGradient
               colors={colors.navRimGradient}
               start={{ x: 0, y: 0 }}
@@ -123,7 +127,9 @@ const screen = components.screen;
 const header = components.header;
 
 const styles = StyleSheet.create({
-  compactTitle: { fontSize: 26, fontWeight: '800', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
+  compactHeader:{flexDirection:'row',alignItems:'center'},
+  back:{width:44,height:44,borderWidth:1,borderRadius:radii.pill,alignItems:'center',justifyContent:'center'},
+  compactTitle: { flexShrink:1, fontSize: 26, fontWeight: '800', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
   compactBody: { paddingTop: spacing.sm },
   root: {
     flex: 1,

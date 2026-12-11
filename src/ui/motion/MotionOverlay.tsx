@@ -9,16 +9,22 @@ export type OverlayProfile = 'sheet' | 'dialog' | 'menu';
 type Props = PropsWithChildren<{
   visible: boolean;
   onDismiss: () => void;
+  onClosed?: () => void;
   profile?: OverlayProfile;
   panelStyle?: StyleProp<ViewStyle>;
   backdropColor?: string;
 }>;
 
 // Keep the modal mounted through its exit animation. Layout and copy stay caller-owned.
-export function MotionOverlay({ visible, onDismiss, profile = 'dialog', panelStyle, backdropColor = '#00000066', children }: Props) {
+export function MotionOverlay({ visible, onDismiss, onClosed, profile = 'dialog', panelStyle, backdropColor = '#00000066', children }: Props) {
   const reduced = useReducedMotion();
   const preset = motion.overlay[profile];
   const [mounted, setMounted] = useState(visible);
+  const previouslyMounted = useRef(visible);
+  useEffect(() => {
+    if (previouslyMounted.current && !mounted && !visible) onClosed?.();
+    previouslyMounted.current = mounted;
+  }, [mounted, visible, onClosed]);
   const wantsVisible = useRef(visible);
   const progress = useSharedValue(0);
   const backdropOpacity = useSharedValue(0);

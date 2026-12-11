@@ -75,3 +75,7 @@ Check rapid taps, long press/release, canceled touches while scrolling, disabled
 ## Financial dashboard motion
 
 `motion.chart.revealMs` and the exported `useChartReveal` hook define a shared, reduced-motion-aware chart reveal. Chart geometry must represent actual data, and animation must never alter financial values. Home uses existing category colors and icons, glass surfaces and LiquidPressable profiles; no new palette or navigation design.
+
+## Transaction hierarchy
+
+Use semantic text and muted text for content, existing glass surfaces for grouped controls and category tokens only for icons/selection. Use the new danger/dangerSoft semantic pair solely for destructive actions; do not use decorative warning colors. Native stack handles screen navigation, SectionList handles history virtualization, shared motion primitives handle local presses and overlays. Keep the Add form reusable for editing.

@@ -1,3 +1,11 @@
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useReducedMotion } from '../ui/motion';
+import { useDesignSystem } from '../theme';
+import { TransactionsScreen } from '../screens/TransactionsScreen';
+import { EditExpenseScreen } from '../screens/EditExpenseScreen';
+import type { RootStackParamList, RootTabParamList } from './types';
+export type { RootTabParamList } from './types';
+
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 
 import { AddScreen } from '../screens/AddScreen';
@@ -5,15 +13,10 @@ import { HomeScreen } from '../screens/HomeScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { GlassTabBar } from './GlassTabBar';
 
-export type RootTabParamList = {
-  Home: undefined;
-  Add: undefined;
-  Settings: undefined;
-};
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
 
-export function AppNavigator() {
+function Tabs() {
   return (
     <Tab.Navigator
       initialRouteName="Home"
@@ -43,4 +46,15 @@ export function AppNavigator() {
       />
     </Tab.Navigator>
   );
+}
+
+const Stack = createNativeStackNavigator<RootStackParamList>();
+export function AppNavigator() {
+  const reduced = useReducedMotion();
+  const { colors } = useDesignSystem();
+  return <Stack.Navigator screenOptions={{headerShown:false, animation:reduced?'none':'default', gestureEnabled:!reduced, contentStyle:{backgroundColor:colors.background}}}>
+    <Stack.Screen name="Tabs" component={Tabs}/>
+    <Stack.Screen name="Transactions" component={TransactionsScreen}/>
+    <Stack.Screen name="EditExpense" component={EditExpenseScreen}/>
+  </Stack.Navigator>;
 }
