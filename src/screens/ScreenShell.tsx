@@ -12,9 +12,10 @@ import {
 
 type ScreenShellProps = PropsWithChildren<{
   title: string;
+  compact?: boolean;
 }>;
 
-export function ScreenShell({ title, children }: ScreenShellProps) {
+export function ScreenShell({ title, children, compact = false }: ScreenShellProps) {
   const { colors } = useDesignSystem();
 
   return (
@@ -45,7 +46,7 @@ export function ScreenShell({ title, children }: ScreenShellProps) {
 
       <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
         <View style={styles.content}>
-          <View style={[styles.headerShadow, { shadowColor: colors.navShadow }]}>
+          {compact ? <Text accessibilityRole="header" style={[styles.compactTitle, { color: colors.text }]}>{title}</Text> : <View style={[styles.headerShadow, { shadowColor: colors.navShadow }]}>
             <LinearGradient
               colors={colors.navRimGradient}
               start={{ x: 0, y: 0 }}
@@ -108,9 +109,9 @@ export function ScreenShell({ title, children }: ScreenShellProps) {
                 />
               </View>
             </LinearGradient>
-          </View>
+          </View>}
 
-          <View style={styles.body}>{children}</View>
+          <View style={[styles.body, compact && styles.compactBody]}>{children}</View>
         </View>
       </SafeAreaView>
     </View>
@@ -121,6 +122,8 @@ const screen = components.screen;
 const header = components.header;
 
 const styles = StyleSheet.create({
+  compactTitle: { fontSize: 26, fontWeight: '800', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
+  compactBody: { paddingTop: spacing.sm },
   root: {
     flex: 1,
     overflow: 'hidden',
