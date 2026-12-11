@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   components,
   radii,
+  spacing,
   typography,
   useDesignSystem,
 } from '../theme';
