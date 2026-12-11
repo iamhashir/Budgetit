@@ -1,0 +1,34 @@
+# Budgetit — Agent instructions
+
+These rules apply to all development in this repository. Read them before changing UI. Also read `src/theme/README.md` and inspect existing components before implementation.
+
+## Preserve the product identity
+
+- Preserve the existing purple/pink palette, light/dark themes, glass surfaces, navigation bubble, typography and layout unless the user explicitly approves a redesign.
+- Do not replace existing UI or introduce new copy, dependencies or unrelated architectural changes without approval.
+- Keep persistence, SQLite, Convex and business logic separate from presentation and motion.
+
+## Mandatory shared interaction architecture
+
+- Import reusable interactions from `src/ui/motion`. Do not create independent button animations, haptic implementations or overlay transitions.
+- Use `LiquidPressable` for actionable controls: `capsule` for primary actions and category selections, `standard` for cards, `key` for keypad input, `subtle` for rows, icons and small controls.
+- Preserve existing resting geometry. Set `containerStyle` for flex/grid layout and `highlightRadius` to match the surface radius. Jelly motion does not require changing every control into a literal capsule.
+- Use `MotionOverlay` for sheets, dialogs and modal menus. Anchored menus must reuse shared motion tokens. Do not invent separate modal animation systems.
+- Preserve the custom navigation bubble and gesture behavior; share physics and feedback tokens rather than applying a second press animation.
+- Centralize reusable timing, spring, deformation and overlay values in `src/theme/tokens/motion.ts`. Extend the shared layer when a genuinely new interaction is required.
+- Use semantic colors and existing spacing, radii, typography and component tokens. Avoid hardcoded one-off styling.
+
+## Tactile and accessibility requirements
+
+- Use asymmetric compression/stretch, transient touch-position highlights and restrained spring recovery. Avoid excessive bounce, distracting perpetual animation or slow input response.
+- Use shared `feedback` helpers. One haptic per accepted interaction; use `haptic="none"` when the caller owns feedback. Success feedback must follow successful persistence.
+- Respect OS reduced-motion preferences via `MotionProvider`; disable deformation and movement when reduced motion is enabled. Preserve accessibility labels, roles, states, font scaling and touch targets.
+- Handle canceled touches, rapid taps, disabled states, overlay dismissal and Android Back. Never delay or duplicate business actions because of animation.
+
+## Verification and delivery
+
+- Inspect the current branch and existing implementation first. Keep changes focused and review the diff for unintended visual or functional changes.
+- Run `npm run typecheck` and Expo Doctor; verify CI on the exact PR head. Do not merge failing or pending checks or bypass branch protections. Do not merge without user authorization.
+- Check light/dark mode, reduced motion, grid alignment, rapid/canceled touches, navigation, overlay open/close and offline expense persistence as relevant. Physical-device animation and haptic quality must be tested separately; never claim they were verified by TypeScript alone.
+- Report actual verification results, limitations and any deviations. Do not claim native optical refraction or unimplemented gesture behavior.
+- Update the shared design-system documentation when adding or changing interaction profiles. Any exception to these rules requires explicit user approval.
