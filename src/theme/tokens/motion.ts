@@ -38,6 +38,7 @@ export const motion = {
     fadeMs: 160,
     spring: { damping: 23, stiffness: 240, mass: 0.8 },
   },
+  chart: { revealMs: 260 },
   contentPulse: { scale: 1.025, riseMs: 65, settleMs: 100 },
   interaction: {
     rapidTapGuardMs: 320,
