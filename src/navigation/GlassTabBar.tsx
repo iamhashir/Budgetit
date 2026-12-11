@@ -142,7 +142,7 @@ export function GlassTabBar({ state, descriptors, navigation, insets }: BottomTa
   const liftY = useSharedValue(0);
   const tilt = useSharedValue(0);
   const bubblePressScale = useSharedValue(1);
-  const splashScale = useSharedValue(0.18);
+  const splashScale = useSharedValue<number>(motion.interaction.splashStartScale);
   const splashOpacity = useSharedValue(0);
   const reducedMotionShared = useSharedValue(true);
 
@@ -202,7 +202,7 @@ export function GlassTabBar({ state, descriptors, navigation, insets }: BottomTa
     cancelAnimation(splashOpacity);
 
     if (reduceMotion) {
-      bubblePressScale.value = motion.interaction.reducedMotionPressedScale;
+      bubblePressScale.value = 1;
       splashOpacity.value = 0;
       return;
     }

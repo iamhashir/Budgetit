@@ -65,11 +65,11 @@ export function LiquidPressable({
           glow.value = reduced ? 0 : withTiming(0, { duration: motion.duration.splashFade });
           onPressOut?.(event);
         }}
-        onPress={event => {
-          if (disabled || !onPress) return;
+        onPress={onPress ? event => {
+          if (disabled) return;
           feedback(haptic);
           onPress(event);
-        }}>
+        } : undefined}>
         {children}
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.clip, { borderRadius: highlightRadius ?? 0 }]}>
           <Animated.View style={[styles.bloom, highlight]}>

@@ -20,12 +20,12 @@ export default function App() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <MotionProvider>
-        <ConvexClientProvider>
-          <NavigationContainer theme={isDark ? budgetDarkTheme : budgetLightTheme}>
-            <StatusBar style={isDark ? 'light' : 'dark'} />
-            <AppNavigator />
-          </NavigationContainer>
-        </ConvexClientProvider>
+          <ConvexClientProvider>
+            <NavigationContainer theme={isDark ? budgetDarkTheme : budgetLightTheme}>
+              <StatusBar style={isDark ? 'light' : 'dark'} />
+              <AppNavigator />
+            </NavigationContainer>
+          </ConvexClientProvider>
         </MotionProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

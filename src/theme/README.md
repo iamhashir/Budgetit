@@ -49,7 +49,7 @@ All new interactive UI uses `src/ui/motion` rather than inventing its own press 
 
 - `MotionProvider`: one OS reduced-motion subscription at the app root.
 - `LiquidPressable`: use `profile="capsule"` for primary actions and selections, `key` for numeric input, `standard` for cards, `subtle` for rows and small controls. It adds a transient touch-position highlight and elastic squash/recovery without changing the resting appearance. Supply `containerStyle` for flex/grid geometry and `highlightRadius` matching the existing border radius.
-- `MotionOverlay`: sheet/dialog/menu entrance profiles with shared backdrop, native Back and tap-outside dismissal. Menus that need anchor positioning should reuse these tokens in a dedicated anchored component. No new menu/dialog content is introduced here.
+- `MotionOverlay`: sheet/dialog/menu entrance and exit profiles with shared backdrop, native Back and tap-outside dismissal. Menus that need anchor positioning should reuse these tokens in a dedicated anchored component. No new menu/dialog content is introduced here.
 - `feedback`: selection/light haptic on accepted press, success only after persistence; avoid duplicate feature-level haptic calls by setting `haptic="none"` when the caller owns feedback.
 - Navigation retains its custom drag bubble but shares motion tokens and accessibility/haptics infrastructure. Do not wrap the tab hit areas in a second press animation.
 - Reduced motion disables deformation; retain a brief non-moving highlight. Never animate disabled controls or block business logic on an animation.

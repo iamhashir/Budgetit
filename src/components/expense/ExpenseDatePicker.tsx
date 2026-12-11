@@ -21,7 +21,7 @@ export function ExpenseDatePicker({ visible, value, select, close }: { visible: 
     <View style={styles.month}>
       <LiquidPressable profile="subtle" accessibilityRole="button" accessibilityLabel="Previous month" disabled={y===1900&&m===0} onPress={() => setMonth(new Date(y,m-1,1))} style={styles.arrow}><SymbolView name={{ios:'chevron.left',android:'chevron_left',web:'chevron_left'}} size={24} tintColor={colors.text}/></LiquidPressable>
       <Text style={{color:colors.text,fontSize:17,fontWeight:'800'}}>{month.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</Text>
-      <LiquidPressable accessibilityRole="button" accessibilityLabel="Next month" disabled={y===9999&&m===11} onPress={() => setMonth(new Date(y,m+1,1))} style={styles.arrow}><SymbolView name={{ios:'chevron.right',android:'chevron_right',web:'chevron_right'}} size={24} tintColor={colors.text}/></LiquidPressable>
+      <LiquidPressable profile="subtle" accessibilityRole="button" accessibilityLabel="Next month" disabled={y===9999&&m===11} onPress={() => setMonth(new Date(y,m+1,1))} style={styles.arrow}><SymbolView name={{ios:'chevron.right',android:'chevron_right',web:'chevron_right'}} size={24} tintColor={colors.text}/></LiquidPressable>
     </View>
     <View style={styles.week}>{['M','T','W','T','F','S','S'].map((day,i)=><Text key={i} style={{flex:1,textAlign:'center',color:colors.mutedText,fontWeight:'600'}}>{day}</Text>)}</View>
     {Array.from({length:slots.length/7},(_,i)=>slots.slice(i*7,i*7+7)).map((row,i)=><View key={i} style={styles.week}>{row.map(d=>{
