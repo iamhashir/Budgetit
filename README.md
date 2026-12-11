@@ -129,13 +129,13 @@ The Add screen saves expenses locally through SQLite. Authentication and cloud e
 
 ## Faster Android development
 
-Normal pushes and pull requests run **Fast code checks** (npm install, TypeScript and Expo Doctor). They no longer automatically compile a full Android APK. The existing Android Release APK workflow is now manual.
+Pull requests into main run **Fast code checks** (npm install, TypeScript and Expo Doctor) without compiling Android. Every push to main, including merged pull requests, automatically runs **Android Release APK** with the same checks, then compiles a standalone APK. Manual builds remain available. Newer main builds cancel superseded in-progress main builds.
 
 ### Generate a standalone release APK
 
-On GitHub, open Actions → Android Release APK → Run workflow. Choose the desired branch (normally main). Download the Budgetit-release-apk artifact once the workflow succeeds. Release installation does not need a running development server.
+After merging into main, open GitHub Actions → Android Release APK and select the run for the latest commit. Download and unzip the Budgetit-release-apk artifact, then install Budgetit-release.apk on your phone. To rebuild manually, select Run workflow. No development server or computer is required to run the installed release app.
 
-### Fast Refresh on a phone
+### Optional: Fast Refresh on a phone
 
 1. On GitHub, open Actions → Android Development APK → Run workflow, normally on main.
 2. Download and unzip the Budgetit-development-apk artifact; install Budgetit-dev.apk on the Android device.
