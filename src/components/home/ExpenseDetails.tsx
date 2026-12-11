@@ -16,7 +16,7 @@ export function ExpenseDetails({ expense, visible, close, onClosed, edit, remove
   useEffect(()=>{if(visible)setConfirm(false);},[visible,expense?.id]);
   const {colors,mode}=useDesignSystem();
   const tint=expense ? expenseCategoryColors[mode][expense.category] : colors.primary;
-  return <ExpenseSheet visible={visible && expense!==null} title={expense?.category ?? 'Category'} close={close} onClosed={onClosed}>
+  return <ExpenseSheet visible={visible && expense!==null} title={expense?.category ?? 'Category'} close={close} onClosed={onClosed} dismissEnabled={!busy}>
     {expense && <View style={styles.content}>
       <View style={[styles.hero,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.glassBorder}]}>
         <View style={[styles.icon,{backgroundColor:tint+'20'}]}><SymbolView name={categoryIcons[expense.category]} size={30} tintColor={tint}/></View>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from 'expo-symbols';
@@ -9,7 +9,7 @@ import { useExpenseActions } from '../hooks/useExpenseActions';
 import { UndoBanner } from '../components/transactions/UndoBanner';
 import type { Category } from '../database/schema';
 import { radii, spacing, useDesignSystem } from '../theme';
-import { LiquidPressable } from '../ui/motion';
+import { LiquidPressable, LoadingSkeleton } from '../ui/motion';
 import { currentMonth, type Month } from '../services/spending';
 import { useMonthlySpending } from '../hooks/useMonthlySpending';
 import { ScreenShell } from './ScreenShell';
@@ -27,14 +27,15 @@ export function HomeScreen({navigation}: BottomTabScreenProps<RootTabParamList,'
   const [category,setCategory]=useState<Category|null>(null);
   const actions=useExpenseActions();
   const root=navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
-  const {expenses,summary,loading,error,refresh}=useMonthlySpending(period);
+  const {expenses,summary,loading,error,refreshing,refresh}=useMonthlySpending(period);
   const filtered=category ? expenses.filter(expense=>expense.category===category) : expenses;
   function selectMonth(next:Month){setPeriod(next);setCategory(null);actions.close();}
   function selectCategory(next:Category|null){setCategory(next);}
   return <ScreenShell title="Home" compact>
-    <ScrollView style={styles.flex} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+    <ScrollView style={styles.flex} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} colors={[colors.primary]}/>} >
       <MonthSelector period={period} onChange={selectMonth}/>
-      {loading ? <View style={[styles.state,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}><ActivityIndicator color={colors.primary} accessibilityLabel="Total spending"/></View>
+      {refreshing && <View style={styles.refresh}><ActivityIndicator size="small" color={colors.primary}/><Text style={{color:colors.mutedText,fontSize:12}}>Updating…</Text></View>}
+      {loading ? <LoadingSkeleton/>
       : error ? <View style={[styles.state,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>
         <Text accessibilityRole="alert" style={{color:colors.text,fontWeight:'600'}}>Unable to load expenses.</Text>
         <LiquidPressable profile="capsule" highlightRadius={radii.md} accessibilityRole="button" onPress={refresh} style={[styles.action,{backgroundColor:colors.primarySoft}]}><Text style={{color:colors.text,fontWeight:'800'}}>Try again</Text></LiquidPressable>
@@ -45,7 +46,7 @@ export function HomeScreen({navigation}: BottomTabScreenProps<RootTabParamList,'
           <Text accessibilityRole="header" style={[styles.title,{color:colors.text}]}>Recent expenses</Text>
           {category && <LiquidPressable profile="capsule" highlightRadius={radii.pill} accessibilityRole="button" accessibilityLabel={category+', clear filter'} onPress={()=>selectCategory(null)} style={[styles.filter,{backgroundColor:colors.primarySoft}]}><Text style={{color:colors.text,fontWeight:'700'}}>{category}</Text><SymbolView name={{ios:'xmark',android:'close',web:'close'}} size={15} tintColor={colors.text}/></LiquidPressable>}
         </View>
-        {filtered.slice(0,PAGE_SIZE).map(expense=><ExpenseRow key={expense.id} expense={expense} onPress={()=>actions.open(expense)}/>)}
+        {filtered.slice(0,PAGE_SIZE).map(expense=><ExpenseRow key={expense.id} expense={expense} disabled={refreshing} onPress={()=>actions.open(expense)}/>)}
         {filtered.length>0 && <LiquidPressable profile="capsule" highlightRadius={radii.md} accessibilityRole="button" onPress={()=>root?.navigate('Transactions',{period,category})} style={[styles.action,{backgroundColor:colors.primarySoft}]}><Text style={{color:colors.text,fontWeight:'800'}}>View all ({filtered.length})</Text></LiquidPressable>}
         {!filtered.length && <View style={[styles.state,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>
           <SymbolView name={{ios:'tray',android:'receipt_long',web:'receipt_long'}} size={34} tintColor={colors.primary}/>
@@ -62,6 +63,7 @@ export function HomeScreen({navigation}: BottomTabScreenProps<RootTabParamList,'
 }
 const styles=StyleSheet.create({
   flex:{flex:1},
+  refresh:{flexDirection:'row',alignItems:'center',gap:spacing.sm},
   content:{gap:spacing.md,paddingBottom:spacing.lg},
   section:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:spacing.sm},
   title:{fontSize:17,fontWeight:'800'},

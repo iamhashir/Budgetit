@@ -1,3 +1,4 @@
+import { enqueueDraft } from './draftRepository';
 import { randomUUID } from 'expo-crypto';
 import { getDatabase } from '../database/client';
 import { validateExpense, type Expense, type ExpenseInput } from '../database/schema';
@@ -24,15 +25,25 @@ export const expenseRepository = {
       start, end,
     );
   },
-  async add(input: ExpenseInput): Promise<Expense> {
+  async getRecent(limit=20):Promise<Expense[]> {
+    const db=await getDatabase();
+    return db.getAllAsync<Expense>(`SELECT ${columns} FROM expenses ORDER BY created_at DESC,id DESC LIMIT ?`,limit);
+  },
+  async add(input: ExpenseInput, clearDraft=false): Promise<Expense> {
     validateExpense(input);
     const db = await getDatabase();
     const now = new Date().toISOString();
     const expense: Expense = { ...input, id: randomUUID(), createdAt: now, updatedAt: now };
-    await db.runAsync(
-      'INSERT INTO expenses (id, amount_cents, currency, category, expense_date, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      expense.id, expense.amountCents, expense.currency, expense.category, expense.date, expense.note, now, now,
-    );
+    const sql='INSERT INTO expenses (id, amount_cents, currency, category, expense_date, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)';
+    const args=[expense.id, expense.amountCents, expense.currency, expense.category, expense.date, expense.note, now, now] as const;
+    if(clearDraft){
+      await enqueueDraft(async()=>{
+        await db.withExclusiveTransactionAsync(async transaction=>{
+          await transaction.runAsync(sql,...args);
+          await transaction.runAsync('DELETE FROM expense_draft WHERE id=1');
+        });
+      });
+    }else await db.runAsync(sql,...args);
     notifyChanged();
     return expense;
   },
