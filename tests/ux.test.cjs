@@ -13,16 +13,7 @@ function load(file) {
   new Function('require', 'module', 'exports', compiled)(localRequire, module, module.exports);
   return module.exports;
 }
-const {shouldDismissSheet,resistedSheetDrag}=load(path.resolve(__dirname,'../src/ui/motion/sheetPhysics.ts'));
 const {validateDraft,recentAmounts}=load(path.resolve(__dirname,'../src/services/expenseDraft.ts'));
-test('sheet release requires distance or deliberate downward velocity',()=>{
- assert.equal(shouldDismissSheet(20,100),false);
- assert.equal(shouldDismissSheet(100,0),true);
- assert.equal(shouldDismissSheet(20,900),true);
- assert.equal(shouldDismissSheet(-20,1000),false);
- assert.equal(resistedSheetDrag(-200),-24);
- assert.equal(resistedSheetDrag(1000),260);
-});
 test('draft accepts incomplete keypad input and rejects invalid fields',()=>{
  const draft={amount:'12.',category:'Food',date:'2026-12-12',note:''};
  assert.ok(validateDraft(draft));

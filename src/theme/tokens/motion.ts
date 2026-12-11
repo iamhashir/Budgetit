@@ -32,7 +32,6 @@ export const motion = {
     subtle: { scaleX: 1.008, scaleY: 0.97, bloom: 0.12 },
   },
   touch: { tiltDegrees: 1.2, lateralShift: 2, bloomStart: 0.75, bloomEnd: 1.4 },
-  drawer: { activation: 8, dismissDistance: 90, dismissVelocity: 850, maxDrag: 260, resistance: 0.3 },
   sheet: {
     snapPoints: { standard: ['60%', '94%'], keypad: ['74%', '94%'], calendar: ['65%', '94%'] },
     resistance: 2.5,
@@ -40,7 +39,6 @@ export const motion = {
     handleHeight: 28,
   },
   overlay: {
-    sheet: { offset: 36, scale: 1 },
     dialog: { offset: 8, scale: 0.94 },
     menu: { offset: 6, scale: 0.97 },
     fadeMs: 160,

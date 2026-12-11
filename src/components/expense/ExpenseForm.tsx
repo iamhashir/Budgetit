@@ -33,14 +33,15 @@ export function ExpenseForm({ initial, onSaved }: { initial?: Expense; onSaved?:
   const [saving,setSaving]=useState(false);
   const [saved,setSaved]=useState(false);
   const [dateOpen,setDateOpen]=useState(false);
+  const [dateActive,setDateActive]=useState(false);
   const amountEditor=useAmountEditor(next=>{if(next!==amount){change({amount:next});setError('');}});
   const lock=useRef(false);
   const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
   useEffect(()=>()=>{if(timer.current)clearTimeout(timer.current);},[]);
-  const disabled=!ready||saving||saved||amountEditor.active||dateOpen;
+  const disabled=!ready||saving||saved||amountEditor.active||dateActive;
   const today=dateKey(new Date());
   const dateLabel=date===today?'Today':date===yesterdayKey()?'Yesterday':fromDateKey(date).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
-  function open(which:'amount'|'date'){if(lock.current||disabled)return;Keyboard.dismiss();tapFeedback();if(which==='amount')amountEditor.open(amount);else setDateOpen(true);}
+  function open(which:'amount'|'date'){if(lock.current||disabled)return;Keyboard.dismiss();tapFeedback();if(which==='amount')amountEditor.open(amount);else {setDateActive(true);setDateOpen(true);}}
   async function save(){
     if(lock.current||disabled)return;
     const amountCents=parseAmountCents(amount);
@@ -82,7 +83,7 @@ export function ExpenseForm({ initial, onSaved }: { initial?: Expense; onSaved?:
       </View>
     </KeyboardAvoidingView>
     <NumericKeypad visible={amountEditor.visible} value={amountEditor.value} close={amountEditor.close} onClosed={amountEditor.closed} recent={initial?[]:recent} onPreset={amountEditor.preset} onChange={amountEditor.key}/>
-    <ExpenseDatePicker visible={dateOpen} value={date} select={date=>{if(!lock.current&&dateOpen)change({date});}} close={()=>setDateOpen(false)}/>
+    <ExpenseDatePicker visible={dateOpen} value={date} select={date=>{if(!lock.current&&dateOpen)change({date});}} close={()=>setDateOpen(false)} onClosed={()=>setDateActive(false)}/>
   </>;
 }
 const styles=StyleSheet.create({

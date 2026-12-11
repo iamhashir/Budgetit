@@ -31,8 +31,10 @@ export function MotionSheet({visible,onDismiss,onClosed,dismissEnabled=true,prof
   const wasMounted=useRef(mounted);
   const snapPoints=useMemo(()=>[...motion.sheet.snapPoints[profile]],[profile]);
   const closeRequested=useRef(false);
+  const opened=useRef(false);
   const finish=useCallback(()=>{
     if(closed.current)return;
+    if(!opened.current && latest.current.visible && !closeRequested.current)return;
     // A pan/backdrop close originates inside the library, not the parent.
     if(latest.current.visible&&!latest.current.dismissEnabled){
       sheet.current?.snapToIndex(0);return;
@@ -44,17 +46,18 @@ export function MotionSheet({visible,onDismiss,onClosed,dismissEnabled=true,prof
   useEffect(()=>{
     if(visible&&!mounted&&!closed.current){
       closeRequested.current=false;
+      opened.current=false;
       setMounted(true);
     }else if(!visible&&mounted){
       closeRequested.current=true;
-      sheet.current?.forceClose();
+      if(opened.current)sheet.current?.forceClose();else finish();
     }
     if(!visible&&!mounted){
       if(wasMounted.current){wasMounted.current=false;latest.current.onClosed?.();}
       closed.current=false;
     }
     if(mounted)wasMounted.current=true;
-  },[visible,mounted]);
+  },[visible,mounted,finish]);
   const requestClose=useCallback(()=>{
     if(!latest.current.visible||!latest.current.dismissEnabled||closeRequested.current)return;
     closeRequested.current=true;
@@ -73,14 +76,14 @@ export function MotionSheet({visible,onDismiss,onClosed,dismissEnabled=true,prof
           enableContentPanningGesture={dismissEnabled&&!reduced}
           overDragResistanceFactor={motion.sheet.resistance}
           keyboardBehavior="interactive" keyboardBlurBehavior="restore" android_keyboardInputMode="adjustResize"
-          topInset={insets.top} onClose={finish}
+          topInset={insets.top} onChange={index=>{if(index>=0)opened.current=true;}} onClose={finish}
           backdropComponent={backdrop}
           backgroundStyle={{backgroundColor:colors.surface,borderTopLeftRadius:radii.lg,borderTopRightRadius:radii.lg,borderWidth:1,borderColor:colors.border}}
           handleStyle={{height:motion.sheet.handleHeight,justifyContent:'center'}}
           handleIndicatorStyle={{backgroundColor:colors.mutedText,width:36,height:4}}>
-          <BottomSheetScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+          <BottomSheetScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} stickyHeaderIndices={header?[0]:undefined}
             contentContainerStyle={{paddingHorizontal:spacing.lg,paddingBottom:Math.max(insets.bottom,spacing.md)+spacing.md}}>
-            {header}{children}
+            {header&&<View style={{backgroundColor:colors.surface}}>{header}</View>}{children}
           </BottomSheetScrollView>
         </BottomSheet>
       </View>
