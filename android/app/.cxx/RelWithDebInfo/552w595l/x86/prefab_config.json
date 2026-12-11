@@ -1,0 +1,11 @@
+{
+  "enabled": true,
+  "prefabPath": "/home/hashir/.gradle/caches/modules-2/files-2.1/com.google.prefab/cli/2.1.0/aa32fec809c44fa531f01dcfb739b5b3304d3050/cli-2.1.0-all.jar",
+  "packages": [
+    "/home/hashir/Desktop/personal_projects/Budgetit/node_modules/react-native-reanimated/android/build/intermediates/prefab_package/release/prefab",
+    "/home/hashir/Desktop/personal_projects/Budgetit/node_modules/react-native-worklets/android/build/intermediates/prefab_package/release/prefab",
+    "/home/hashir/.gradle/caches/9.3.1/transforms/a2ad667c1455f942621506f7853c7d9d/transformed/react-android-0.86.3-release/prefab",
+    "/home/hashir/.gradle/caches/9.3.1/transforms/7b4da65a89c2e7d8063c4c4bb099cdf8/transformed/hermes-android-250829098.0.17-release/prefab",
+    "/home/hashir/.gradle/caches/9.3.1/transforms/dd29849c799951ad0680f4b910344724/transformed/fbjni-0.7.0/prefab"
+  ]
+}

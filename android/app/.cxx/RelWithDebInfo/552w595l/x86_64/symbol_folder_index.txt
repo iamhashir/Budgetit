@@ -1,0 +1,1 @@
+/home/hashir/Desktop/personal_projects/Budgetit/android/app/build/intermediates/cxx/RelWithDebInfo/552w595l/obj/x86_64

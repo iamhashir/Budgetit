@@ -1,0 +1,4 @@
+/home/hashir/Desktop/personal_projects/Budgetit/android/app/.cxx/RelWithDebInfo/552w595l/x86_64/CMakeFiles/_CMakeLTOTest-CXX/bin/CMakeFiles/foo.dir
+/home/hashir/Desktop/personal_projects/Budgetit/android/app/.cxx/RelWithDebInfo/552w595l/x86_64/CMakeFiles/_CMakeLTOTest-CXX/bin/CMakeFiles/boo.dir
+/home/hashir/Desktop/personal_projects/Budgetit/android/app/.cxx/RelWithDebInfo/552w595l/x86_64/CMakeFiles/_CMakeLTOTest-CXX/bin/CMakeFiles/edit_cache.dir
+/home/hashir/Desktop/personal_projects/Budgetit/android/app/.cxx/RelWithDebInfo/552w595l/x86_64/CMakeFiles/_CMakeLTOTest-CXX/bin/CMakeFiles/rebuild_cache.dir

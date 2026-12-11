@@ -1,0 +1,1 @@
+/home/hashir/Desktop/Budgetit/android/app/build/intermediates/cxx/Debug/475i3a61/obj/arm64-v8a
