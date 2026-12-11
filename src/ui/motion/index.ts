@@ -8,3 +8,5 @@ export { useChartReveal } from './useChartReveal';
 export { LiquidSwipeRow } from './LiquidSwipeRow';
 
 export { LoadingSkeleton } from './LoadingSkeleton';
+
+export { MotionSheet, type SheetProfile } from './MotionSheet';

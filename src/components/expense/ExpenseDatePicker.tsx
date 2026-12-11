@@ -15,7 +15,7 @@ export function ExpenseDatePicker({ visible, value, select, close }: { visible: 
   const days = new Date(y,m+1,0).getDate();
   const slots = Array.from({length: Math.ceil((offset+days)/7)*7}, (_,i) => i-offset+1);
   function pick(key: string) { select(key); close(); }
-  return <ExpenseSheet visible={visible} title="Date" close={close}>
+  return <ExpenseSheet visible={visible} title="Date" profile="calendar" close={close}>
     <View style={styles.quick}>{[{label:'Today',key:dateKey(new Date())},{label:'Yesterday',key:yesterdayKey()}].map(item =>
       <LiquidPressable profile="capsule" containerStyle={{flex:1}} highlightRadius={radii.md} key={item.label} accessibilityRole="button" onPress={() => pick(item.key)} style={[styles.quickButton,{backgroundColor:colors.primarySoft}]}><Text style={{color:colors.text,fontWeight:'700'}}>{item.label}</Text></LiquidPressable>)}</View>
     <View style={styles.month}>

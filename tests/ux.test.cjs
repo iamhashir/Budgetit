@@ -33,3 +33,15 @@ test('draft accepts incomplete keypad input and rejects invalid fields',()=>{
 test('recent amounts deduplicate and retain order',()=>{
  assert.deepEqual(recentAmounts([{amountCents:2550},{amountCents:2550},{amountCents:1000},{amountCents:5000},{amountCents:10}]),['25.50','10.00','50.00']);
 });
+
+const {nextAmount,finishAmount}=load(path.resolve(__dirname,'../src/services/amountEditor.ts'));
+test('keypad edits are pure and normalize unfinished decimal on close',()=>{
+ const original='25.50';
+ let local=original;
+ local=nextAmount(local,'back');local=nextAmount(local,'9');
+ assert.equal(original,'25.50');
+ assert.equal(local,'25.59');
+ assert.equal(finishAmount('12.'),'12');
+ assert.equal(finishAmount(''),'');
+ assert.equal(nextAmount('12.34','5'),'12.34');
+});
