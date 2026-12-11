@@ -25,8 +25,8 @@ export function useMonthlySpending(period: Month) {
     return () => { active = false; };
   }, [start, end, key, focused]);
 
-  const ready = snapshot?.key === key;
-  const expenses = ready ? snapshot.expenses : EMPTY;
+  const matching = snapshot?.key === key ? snapshot : null;
+  const expenses = matching?.expenses ?? EMPTY;
   const summary = useMemo(() => summarizeSpending(expenses, days), [expenses, days]);
-  return { expenses, summary, loading: !ready, error: ready && snapshot.error, refresh: () => setRetry(n => n + 1) };
+  return { expenses, summary, loading: !matching, error: matching?.error ?? false, refresh: () => setRetry(n => n + 1) };
 }

@@ -8,10 +8,10 @@ import { fromDateKey } from '../expense/dates';
 import { ExpenseSheet } from '../expense/ExpenseSheet';
 import { formatAED } from '../../services/spending';
 
-export function ExpenseDetails({ expense, close }: { expense: Expense | null; close: () => void }) {
+export function ExpenseDetails({ expense, visible, close }: { expense: Expense | null; visible: boolean; close: () => void }) {
   const {colors,mode}=useDesignSystem();
   const tint=expense ? expenseCategoryColors[mode][expense.category] : colors.primary;
-  return <ExpenseSheet visible={expense!==null} title={expense?.category ?? 'Category'} close={close}>
+  return <ExpenseSheet visible={visible && expense!==null} title={expense?.category ?? 'Category'} close={close}>
     {expense && <View style={styles.content}>
       <View style={[styles.hero,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.glassBorder}]}>
         <View style={[styles.icon,{backgroundColor:tint+'20'}]}><SymbolView name={categoryIcons[expense.category]} size={30} tintColor={tint}/></View>

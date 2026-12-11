@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Animated from 'react-native-reanimated';
 import { radii, spacing, useDesignSystem } from '../../theme';
 import { formatAED, type Month } from '../../services/spending';
-import { useChartReveal } from '../../ui/motion/useChartReveal';
+import { useChartReveal } from '../../ui/motion';
 
 export function SpendingHero({ total, daily, period }: { total: number; daily: number[]; period: Month }) {
   const { colors } = useDesignSystem();
@@ -12,7 +12,7 @@ export function SpendingHero({ total, daily, period }: { total: number; daily: n
   const today = new Date();
   const isCurrent = period.year === today.getFullYear() && period.month === today.getMonth() + 1;
   return <View style={[styles.card, { backgroundColor: colors.surfaceGlassStrong, borderColor: colors.glassBorder }]}>
-    <LinearGradient pointerEvents="none" colors={colors.navInnerGradient} style={StyleSheet.absoluteFill}/>
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}><LinearGradient colors={colors.navInnerGradient} style={StyleSheet.absoluteFill}/></View>
     <Text style={[styles.label, { color: colors.mutedText }]}>Total spending</Text>
     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.55} style={[styles.total, { color: colors.text }]}>{formatAED(total)}</Text>
     <LinearGradient colors={colors.bubbleGradient} style={styles.accent}/>

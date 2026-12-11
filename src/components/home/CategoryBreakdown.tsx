@@ -5,8 +5,7 @@ import type { Category } from '../../database/schema';
 import { radii, spacing, useDesignSystem } from '../../theme';
 import { expenseCategoryColors } from '../../theme/tokens/expense';
 import { categoryIcons } from '../expense/categoryIcons';
-import { LiquidPressable } from '../../ui/motion';
-import { useChartReveal } from '../../ui/motion/useChartReveal';
+import { LiquidPressable, useChartReveal } from '../../ui/motion';
 import { formatAED, type summarizeSpending } from '../../services/spending';
 
 type Props = { categories: ReturnType<typeof summarizeSpending>['categories']; selected: Category | null; onSelect: (category: Category | null) => void };

@@ -74,4 +74,4 @@ Check rapid taps, long press/release, canceled touches while scrolling, disabled
 
 ## Financial dashboard motion
 
-`motion.chart.revealMs` and `src/ui/motion/useChartReveal.ts` define a shared, reduced-motion-aware chart reveal. Chart geometry must represent actual data, and animation must never alter financial values. Home uses existing category colors and icons, glass surfaces and LiquidPressable profiles; no new palette or navigation design.
+`motion.chart.revealMs` and the exported `useChartReveal` hook define a shared, reduced-motion-aware chart reveal. Chart geometry must represent actual data, and animation must never alter financial values. Home uses existing category colors and icons, glass surfaces and LiquidPressable profiles; no new palette or navigation design.

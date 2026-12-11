@@ -24,9 +24,10 @@ export function HomeScreen({navigation}: BottomTabScreenProps<RootTabParamList,'
   const [category,setCategory]=useState<Category|null>(null);
   const [limit,setLimit]=useState(PAGE_SIZE);
   const [detail,setDetail]=useState<Expense|null>(null);
+  const [detailVisible,setDetailVisible]=useState(false);
   const {expenses,summary,loading,error,refresh}=useMonthlySpending(period);
   const filtered=category ? expenses.filter(expense=>expense.category===category) : expenses;
-  function selectMonth(next:Month){setPeriod(next);setCategory(null);setLimit(PAGE_SIZE);setDetail(null);}
+  function selectMonth(next:Month){setPeriod(next);setCategory(null);setLimit(PAGE_SIZE);setDetailVisible(false);}
   function selectCategory(next:Category|null){setCategory(next);setLimit(PAGE_SIZE);}
   return <ScreenShell title="Home" compact>
     <ScrollView style={styles.flex} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -42,7 +43,7 @@ export function HomeScreen({navigation}: BottomTabScreenProps<RootTabParamList,'
           <Text accessibilityRole="header" style={[styles.title,{color:colors.text}]}>Recent expenses</Text>
           {category && <LiquidPressable profile="capsule" highlightRadius={radii.pill} accessibilityRole="button" accessibilityLabel={category+', clear filter'} onPress={()=>selectCategory(null)} style={[styles.filter,{backgroundColor:colors.primarySoft}]}><Text style={{color:colors.text,fontWeight:'700'}}>{category}</Text><SymbolView name={{ios:'xmark',android:'close',web:'close'}} size={15} tintColor={colors.text}/></LiquidPressable>}
         </View>
-        {filtered.slice(0,limit).map(expense=><ExpenseRow key={expense.id} expense={expense} onPress={()=>setDetail(expense)}/>)}
+        {filtered.slice(0,limit).map(expense=><ExpenseRow key={expense.id} expense={expense} onPress={()=>{setDetail(expense);setDetailVisible(true);}}/>)}
         {filtered.length>limit && <LiquidPressable profile="capsule" highlightRadius={radii.md} accessibilityRole="button" onPress={()=>setLimit(filtered.length)} style={[styles.action,{backgroundColor:colors.primarySoft}]}><Text style={{color:colors.text,fontWeight:'800'}}>View all ({filtered.length})</Text></LiquidPressable>}
         {!filtered.length && <View style={[styles.state,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>
           <SymbolView name={{ios:'tray',android:'receipt_long',web:'receipt_long'}} size={34} tintColor={colors.primary}/>
@@ -53,7 +54,7 @@ export function HomeScreen({navigation}: BottomTabScreenProps<RootTabParamList,'
         </View>}
       </>}
     </ScrollView>
-    <ExpenseDetails expense={detail} close={()=>setDetail(null)}/>
+    <ExpenseDetails expense={detail} visible={detailVisible} close={()=>setDetailVisible(false)}/>
   </ScreenShell>;
 }
 const styles=StyleSheet.create({
