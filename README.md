@@ -10,6 +10,32 @@ Budgetit is a React Native budgeting application focused on making expense track
 - Accessibility is a first-class requirement, especially for older users.
 - Frontend copy rule: do not add or change user-facing text unless it has been explicitly approved first.
 
+## Shared liquid interaction architecture
+
+Budgetit's tactile identity is built on reusable motion primitives rather than individual animations. Preserve the existing purple/pink glass aesthetic and navigation bubble.
+
+| Primitive | Responsibility |
+| --- | --- |
+| `MotionProvider` | App-wide reduced-motion preference |
+| `LiquidPressable` | Jelly compression, touch highlights and spring recovery |
+| `MotionOverlay` | Shared sheet, dialog and modal menu transitions |
+| `feedback` | Centralized selection, light, success and error haptics |
+| `src/theme/tokens/motion.ts` | Shared timing, deformation and spring profiles |
+
+Use the `capsule` profile for primary actions and categories, `standard` for cards, `key` for numeric input and `subtle` for rows and small controls.
+
+```tsx
+import { LiquidPressable } from './src/ui/motion';
+
+<LiquidPressable profile="capsule" onPress={handlePress}>
+  {/* Existing button content */}
+</LiquidPressable>
+```
+
+New UI must reuse these primitives, preserve resting geometry, respect reduced motion and avoid duplicate haptics. The custom navigation bubble retains its gesture behavior while sharing motion tokens. Menu and dialog profiles are reusable foundations; anchored menus require separate positioning. Optical refraction and swipe-to-dismiss drawers are not implemented by this layer.
+
+Read [AGENTS.md](AGENTS.md) for mandatory development rules and [the design-system guide](src/theme/README.md) for implementation details.
+
 ## Accessibility baseline
 
 The UI foundation is designed around:
@@ -31,11 +57,16 @@ The UI foundation is designed around:
 - React Navigation
 - react-native-safe-area-context
 - react-native-screens
+- React Native Reanimated and Worklets
+- React Native Gesture Handler
+- Expo Haptics, Linear Gradient and SQLite
+- Convex (configuration retained for future sync)
 
 ## Project structure
 
 ```text
 Budgetit/
+├── AGENTS.md
 ├── App.tsx
 ├── index.ts
 ├── src/
@@ -45,8 +76,18 @@ Budgetit/
 │   │   ├── HomeScreen.tsx
 │   │   ├── AddScreen.tsx
 │   │   └── SettingsScreen.tsx
+│   ├── components/expense/
+│   ├── database/
+│   ├── repositories/
+│   ├── ui/motion/
+│   │   ├── MotionProvider.tsx
+│   │   ├── LiquidPressable.tsx
+│   │   ├── MotionOverlay.tsx
+│   │   ├── feedback.ts
+│   │   └── index.ts
 │   └── theme/
-│       └── theme.ts
+│       ├── theme.ts
+│       └── tokens/motion.ts
 ├── app.json
 ├── package.json
 └── tsconfig.json
@@ -92,21 +133,22 @@ npm run typecheck
 
 ## Frontend copy policy
 
-The application intentionally contains no invented product copy. The only visible navigation text currently used is the explicitly requested screen naming: Home, Add, and Settings.
+The application intentionally contains no invented product copy. Existing approved navigation and expense-entry wording must be preserved.
 
 Before adding headings, onboarding text, empty states, button labels, helper text, settings descriptions, financial terminology, alerts, or any other user-facing wording, confirm the copy first.
 
 ## Current scope
 
-The initial scaffold includes:
+The current application includes:
 
 1. Home screen shell
-2. Add screen shell
+2. Add expense form with amount keypad, category selection, date picker and notes
 3. Settings screen shell
 4. Bottom-tab navigation
 5. Shared visual theme
 6. Safe-area handling
 7. Accessibility-oriented spacing, scaling, and touch targets
+8. Shared liquid interaction architecture
 
 The Add screen saves expenses locally through SQLite. Authentication and cloud expense access are disabled; the Convex configuration and schema are retained for future synchronization.
 
@@ -125,6 +167,8 @@ The Add screen saves expenses locally through SQLite. Authentication and cloud e
 3. Force-stop and reopen the app, return to Add and verify the record persists.
 4. Try a zero amount, more than two decimal places, and an invalid date. Verify rejection without saving.
 5. Verify Home → Add → Settings navigation and light/dark themes.
+6. Check rapid and canceled touches, disabled controls, keypad/calendar alignment and overlay dismissal via Done, backdrop and Android Back.
+7. Enable reduced motion and verify that deformation and movement are disabled. Test tactile quality on a physical device.
 
 
 ## Faster Android development
