@@ -24,7 +24,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { palette, radii, typography } from '../theme/theme';
 
-const BAR_PADDING = 6;
+const BAR_PADDING = 5;
 const DRAG_ACTIVE_OFFSET = 8;
 const RAPID_TAP_GUARD_MS = 320;
 
@@ -111,7 +111,7 @@ function NavTabButton({
         <View style={styles.iconSlot}>
           <SymbolView
             name={iconName}
-            size={isFocused ? 26 : 23}
+            size={isFocused ? 23 : 21}
             tintColor={labelColor}
           />
         </View>
@@ -564,20 +564,20 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   shadowWrap: {
-    borderRadius: 35,
+    borderRadius: 26,
     shadowOffset: { width: 0, height: 15 },
-    shadowOpacity: 0.34,
-    shadowRadius: 28,
-    elevation: 18,
+    shadowOpacity: 0.22,
+    shadowRadius: 18,
+    elevation: 8,
   },
   rim: {
-    height: 88,
+    height: 68,
     borderRadius: 35,
     padding: 1.5,
   },
   innerClip: {
     flex: 1,
-    borderRadius: 33.5,
+    borderRadius: 25,
     overflow: 'hidden',
   },
   topGlassLine: {
@@ -606,8 +606,8 @@ const styles = StyleSheet.create({
   },
   trail: {
     position: 'absolute',
-    top: 18,
-    height: 50,
+    top: 14,
+    height: 38,
     borderRadius: radii.pill,
     overflow: 'hidden',
   },
@@ -616,7 +616,7 @@ const styles = StyleSheet.create({
     left: BAR_PADDING,
     top: BAR_PADDING,
     bottom: BAR_PADDING,
-    borderRadius: 27,
+    borderRadius: 20,
     shadowOffset: { width: 0, height: 7 },
     shadowOpacity: 0.44,
     shadowRadius: 15,
@@ -624,22 +624,22 @@ const styles = StyleSheet.create({
   },
   activeBubble: {
     flex: 1,
-    borderRadius: 27,
+    borderRadius: 20,
     overflow: 'hidden',
   },
   bubbleRim: {
     ...StyleSheet.absoluteFill,
     borderWidth: 1,
-    borderRadius: 27,
+    borderRadius: 20,
   },
   bubbleSpecular: {
     position: 'absolute',
     top: 7,
     left: 17,
-    width: 34,
-    height: 10,
+    width: 28,
+    height: 3,
     borderRadius: radii.pill,
-    opacity: 0.5,
+    opacity: 0.35,
     transform: [{ rotate: '-8deg' }],
   },
   bubbleGlow: {
@@ -677,8 +677,8 @@ const styles = StyleSheet.create({
   tabButton: {
     flex: 1,
     minWidth: 0,
-    minHeight: 72,
-    borderRadius: 27,
+    minHeight: 56,
+    borderRadius: 20,
   },
   tabVisual: {
     flex: 1,
@@ -690,13 +690,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 5,
   },
   iconSlot: {
-    width: 33,
-    height: 33,
+    width: 26,
+    height: 26,
     alignItems: 'center',
     justifyContent: 'center',
   },
   label: {
     ...typography.tabLabel,
+    fontSize: 12,
+    lineHeight: 15,
+    fontWeight: '600',
     textAlign: 'center',
   },
   activeDot: {

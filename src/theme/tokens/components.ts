@@ -4,7 +4,7 @@ export const components = {
   screen: {
     horizontalPadding: spacing.md,
     topPadding: 14,
-    bottomContentInset: 124,
+    bottomContentInset: 100,
     bodyHorizontalPadding: spacing.sm,
     bodyTopPadding: spacing.lg,
     ambientGlow: {
@@ -58,7 +58,7 @@ export const components = {
       minimumBottomInset: spacing.sm,
     },
     bar: {
-      height: 88,
+      height: 68,
       radius: 35,
       innerRadius: 33.5,
       rimWidth: borderWidths.medium,
@@ -108,7 +108,7 @@ export const components = {
       opacity: 0.86,
     },
     tab: {
-      minimumHeight: 72,
+      minimumHeight: 56,
       horizontalPadding: 5,
       gap: spacing.xxs,
       hitSlop: spacing.xs,

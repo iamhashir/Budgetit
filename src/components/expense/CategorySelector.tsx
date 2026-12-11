@@ -27,10 +27,10 @@ export function CategorySelector({ value, onChange, disabled }: { value: Categor
         return <View key={category} style={{ flex: 1, minWidth: 0 }}>
           <MotionPressable accessibilityRole="radio" accessibilityLabel={category} accessibilityState={{ checked: active, disabled }} disabled={disabled}
             onPress={() => { tapFeedback(); onChange(category); }}
-            style={[styles.card, { borderColor: active ? tint : colors.border, backgroundColor: active ? colors.primarySoft : colors.surfaceGlassStrong }]}>
+            style={[styles.card, { borderColor: active ? tint : colors.border, backgroundColor: active ? colors.primarySoft : colors.surfaceGlass }]}>
             <View style={[styles.icon, { backgroundColor: tint + '20' }]}><SymbolView name={icons[category]} size={24} tintColor={tint}/></View>
             {active && <View pointerEvents="none" style={styles.check}><SymbolView name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }} size={16} tintColor={tint}/></View>}
-            <Text style={{ color: colors.text, fontSize: 13, fontWeight: active ? '800' : '600', textAlign: 'center' }}>{category}</Text>
+            <Text style={{ color: colors.text, fontSize: 13, fontWeight: active ? '700' : '500', textAlign: 'center' }}>{category}</Text>
           </MotionPressable>
         </View>;
       })}
@@ -39,7 +39,7 @@ export function CategorySelector({ value, onChange, disabled }: { value: Categor
 }
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.sm },
-  card: { minHeight: 86, borderWidth: 1.5, borderRadius: radii.lg, alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 8, paddingHorizontal: 2 },
-  icon: { width: 36, height: 36, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  card: { minHeight: 76, borderWidth: 1, borderRadius: 20, alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 8, paddingHorizontal: 2 },
+  icon: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   check: { position: 'absolute', top: 6, right: 6 },
 });

@@ -17,10 +17,10 @@ export function ExpenseDatePicker({ visible, value, select, close }: { visible: 
   function pick(key: string) { tapFeedback(); select(key); close(); }
   return <ExpenseSheet visible={visible} title="Date" close={close}>
     <View style={styles.quick}>{[{label:'Today',key:dateKey(new Date())},{label:'Yesterday',key:yesterdayKey()}].map(item =>
-      <Pressable key={item.label} accessibilityRole="button" onPress={() => pick(item.key)} style={[styles.quickButton,{backgroundColor:colors.primarySoft}]}><Text style={{color:colors.text,fontWeight:'700'}}>{item.label}</Text></Pressable>)}</View>
+      <Pressable key={item.label} accessibilityRole="button" onPress={() => pick(item.key)} style={[styles.quickButton,{backgroundColor:colors.surfaceGlass}]}><Text style={{color:colors.text,fontWeight:'700'}}>{item.label}</Text></Pressable>)}</View>
     <View style={styles.month}>
       <Pressable accessibilityRole="button" accessibilityLabel="Previous month" disabled={y===1900&&m===0} onPress={() => setMonth(new Date(y,m-1,1))} style={styles.arrow}><SymbolView name={{ios:'chevron.left',android:'chevron_left',web:'chevron_left'}} size={24} tintColor={colors.text}/></Pressable>
-      <Text style={{color:colors.text,fontSize:17,fontWeight:'800'}}>{month.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</Text>
+      <Text style={{color:colors.text,fontSize:17,fontWeight:'600'}}>{month.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel="Next month" disabled={y===9999&&m===11} onPress={() => setMonth(new Date(y,m+1,1))} style={styles.arrow}><SymbolView name={{ios:'chevron.right',android:'chevron_right',web:'chevron_right'}} size={24} tintColor={colors.text}/></Pressable>
     </View>
     <View style={styles.week}>{['M','T','W','T','F','S','S'].map((day,i)=><Text key={i} style={{flex:1,textAlign:'center',color:colors.mutedText,fontWeight:'600'}}>{day}</Text>)}</View>
@@ -33,9 +33,9 @@ export function ExpenseDatePicker({ visible, value, select, close }: { visible: 
 }
 const styles=StyleSheet.create({
   quick:{flexDirection:'row',gap:spacing.sm,marginVertical:spacing.sm},
-  quickButton:{flex:1,minHeight:48,borderRadius:radii.md,alignItems:'center',justifyContent:'center'},
+  quickButton:{flex:1,minHeight:46,borderRadius:radii.pill,alignItems:'center',justifyContent:'center'},
   month:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
   arrow:{minWidth:48,minHeight:48,alignItems:'center',justifyContent:'center'},
   week:{flexDirection:'row',alignItems:'center'},
-  day:{flex:1,minHeight:48,borderRadius:radii.md,borderWidth:1,alignItems:'center',justifyContent:'center'},
+  day:{flex:1,minHeight:44,borderRadius:14,borderWidth:1,alignItems:'center',justifyContent:'center'},
 });

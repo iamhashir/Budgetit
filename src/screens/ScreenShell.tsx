@@ -1,4 +1,5 @@
-import type { PropsWithChildren } from 'react';
+import { useRef, type PropsWithChildren } from 'react';
+import { BlurTargetView, BlurView } from 'expo-blur';
 import { StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,10 +15,12 @@ import {
 type ScreenShellProps = PropsWithChildren<{
   title: string;
   compact?: boolean;
+  frosted?: boolean;
 }>;
 
-export function ScreenShell({ title, children, compact = false }: ScreenShellProps) {
-  const { colors } = useDesignSystem();
+export function ScreenShell({ title, children, compact = false, frosted = false }: ScreenShellProps) {
+  const { colors, mode } = useDesignSystem();
+  const blurTarget = useRef<View | null>(null);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
@@ -28,23 +31,9 @@ export function ScreenShell({ title, children, compact = false }: ScreenShellPro
         style={StyleSheet.absoluteFill}
       />
 
-      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <View
-          style={[
-            styles.glow,
-            styles.purpleGlow,
-            { backgroundColor: colors.glowPurple },
-          ]}
-        />
-        <View
-          style={[
-            styles.glow,
-            styles.pinkGlow,
-            { backgroundColor: colors.glowPink },
-          ]}
-        />
-      </View>
+      <LinearGradient pointerEvents="none" colors={[colors.glowPurple, 'transparent', colors.glowPink]} start={{x:0.9,y:0}} end={{x:0,y:1}} style={StyleSheet.absoluteFill}/>
 
+      <BlurTargetView ref={blurTarget} style={styles.safeArea}>
       <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
         <View style={styles.content}>
           {compact ? <Text accessibilityRole="header" style={[styles.compactTitle, { color: colors.text }]}>{title}</Text> : <View style={[styles.headerShadow, { shadowColor: colors.navShadow }]}>
@@ -115,6 +104,8 @@ export function ScreenShell({ title, children, compact = false }: ScreenShellPro
           <View style={[styles.body, compact && styles.compactBody]}>{children}</View>
         </View>
       </SafeAreaView>
+      </BlurTargetView>
+      {frosted && <BlurView pointerEvents="none" blurTarget={blurTarget} blurMethod="dimezisBlurViewSdk31Plus" intensity={58} tint={mode} style={StyleSheet.absoluteFill}/>}
     </View>
   );
 }
@@ -123,8 +114,8 @@ const screen = components.screen;
 const header = components.header;
 
 const styles = StyleSheet.create({
-  compactTitle: { fontSize: 26, fontWeight: '800', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
-  compactBody: { paddingTop: spacing.sm },
+  compactTitle: { fontSize: 28, letterSpacing: -1.05, fontWeight: '700', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
+  compactBody: { paddingTop: spacing.md },
   root: {
     flex: 1,
     overflow: 'hidden',

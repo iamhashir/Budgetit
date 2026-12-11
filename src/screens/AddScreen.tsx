@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { radii, spacing, useDesignSystem } from '../theme';
@@ -12,6 +12,7 @@ import { ExpenseDatePicker } from '../components/expense/ExpenseDatePicker';
 import { ExpenseNote } from '../components/expense/ExpenseNote';
 import { SaveExpenseButton } from '../components/expense/SaveExpenseButton';
 import { dateKey, fromDateKey, yesterdayKey } from '../components/expense/dates';
+import { MotionPressable } from '../components/expense/MotionPressable';
 import { successFeedback, tapFeedback } from '../components/expense/feedback';
 
 export function AddScreen() {
@@ -34,7 +35,7 @@ export function AddScreen() {
   function open(which:'amount'|'date'){Keyboard.dismiss();tapFeedback();setSheet(which);}
   async function save(){
     if(lock.current||saved)return;
-    const amountCents=parseAmountCents(amount);
+    const amountCents=parseAmountCents(amount.endsWith('.')?amount.slice(0,-1):amount);
     if(amountCents===null){setError('Enter a valid positive amount with up to 2 decimal places.');return;}
     lock.current=true;setSaving(true);setError('');Keyboard.dismiss();
     try{
@@ -44,18 +45,18 @@ export function AddScreen() {
     }catch{setError('Unable to save expense. Please try again.');lock.current=false;}
     finally{setSaving(false);}
   }
-  return <ScreenShell title="Add expense" compact>
+  return <ScreenShell title="Add expense" compact frosted={sheet!==null}>
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS==='ios'?'padding':undefined}>
       <ScrollView style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <AmountInput value={amount} disabled={disabled} open={()=>open('amount')}/>
         <Text accessibilityRole="header" style={[styles.label,{color:colors.text}]}>Category</Text>
         <CategorySelector value={category} disabled={disabled} onChange={setCategory}/>
-        <Pressable disabled={disabled} accessibilityRole="button" accessibilityLabel={`Date, ${dateLabel}, ${date}`} onPress={()=>open('date')} style={({pressed})=>[styles.dateRow,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border,opacity:pressed?0.8:1}]}>
+        <MotionPressable disabled={disabled} accessibilityRole="button" accessibilityLabel={`Date, ${dateLabel}, ${date}`} onPress={()=>open('date')} style={[styles.dateRow,{backgroundColor:colors.surfaceGlass,borderColor:colors.border}]}>
           <SymbolView name={{ios:'calendar',android:'calendar_today',web:'calendar_today'}} size={21} tintColor={colors.primary}/>
           <Text style={{flex:1,color:colors.text,fontSize:15,fontWeight:'700'}}>{dateLabel}</Text>
           <Text style={{color:colors.mutedText,fontSize:13}}>{fromDateKey(date).toLocaleDateString(undefined,{day:'numeric',month:'short'})}</Text>
           <SymbolView name={{ios:'chevron.right',android:'chevron_right',web:'chevron_right'}} size={19} tintColor={colors.mutedText}/>
-        </Pressable>
+        </MotionPressable>
         <ExpenseNote value={note} disabled={disabled} onChange={setNote}/>
       </ScrollView>
       <View style={[styles.footer,{paddingBottom:Math.max(0,insets.bottom-8)}]}>
@@ -69,8 +70,8 @@ export function AddScreen() {
 }
 const styles=StyleSheet.create({
   flex:{flex:1},
-  content:{gap:spacing.sm,paddingBottom:spacing.md},
-  label:{fontSize:16,fontWeight:'800',marginTop:spacing.xs},
-  dateRow:{minHeight:50,borderWidth:1,borderRadius:radii.md,paddingHorizontal:spacing.md,flexDirection:'row',alignItems:'center',gap:spacing.sm},
+  content:{gap:12,paddingBottom:spacing.md},
+  label:{fontSize:15,fontWeight:'700',marginTop:spacing.xs},
+  dateRow:{minHeight:52,borderWidth:1,borderRadius:radii.md,paddingHorizontal:spacing.md,flexDirection:'row',alignItems:'center',gap:spacing.sm},
   footer:{gap:spacing.sm,paddingTop:spacing.sm},
 });
