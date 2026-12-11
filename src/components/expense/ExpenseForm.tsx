@@ -5,12 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { radii, spacing, useDesignSystem } from '../../theme';
 import { parseAmountCents, type Expense } from '../../database/schema';
 import { expenseRepository } from '../../repositories/expenseRepository';
-import { AmountInput, NumericKeypad, nextAmount } from './AmountInput';
+import { AmountInput, NumericKeypad } from './AmountInput';
 import { CategorySelector } from './CategorySelector';
 import { ExpenseDatePicker } from './ExpenseDatePicker';
 import { ExpenseNote } from './ExpenseNote';
 import { SaveExpenseButton } from './SaveExpenseButton';
 import { dateKey, fromDateKey, yesterdayKey } from './dates';
+import { useAmountEditor } from '../../hooks/useAmountEditor';
 import { useExpenseDraft } from '../../hooks/useExpenseDraft';
 import { recentAmounts } from '../../services/expenseDraft';
 import { LiquidPressable, LoadingSkeleton, successFeedback, tapFeedback } from '../../ui/motion';
@@ -31,16 +32,18 @@ export function ExpenseForm({ initial, onSaved }: { initial?: Expense; onSaved?:
   const [error,setError]=useState('');
   const [saving,setSaving]=useState(false);
   const [saved,setSaved]=useState(false);
-  const [sheet,setSheet]=useState<'amount'|'date'|null>(null);
+  const [dateOpen,setDateOpen]=useState(false);
+  const [dateActive,setDateActive]=useState(false);
+  const amountEditor=useAmountEditor(next=>{if(next!==amount){change({amount:next});setError('');}});
   const lock=useRef(false);
   const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
   useEffect(()=>()=>{if(timer.current)clearTimeout(timer.current);},[]);
-  const disabled=!ready||saving||saved;
+  const disabled=!ready||saving||saved||amountEditor.active||dateActive;
   const today=dateKey(new Date());
   const dateLabel=date===today?'Today':date===yesterdayKey()?'Yesterday':fromDateKey(date).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
-  function open(which:'amount'|'date'){if(lock.current||!ready)return;Keyboard.dismiss();tapFeedback();setSheet(which);}
+  function open(which:'amount'|'date'){if(lock.current||disabled)return;Keyboard.dismiss();tapFeedback();if(which==='amount')amountEditor.open(amount);else {setDateActive(true);setDateOpen(true);}}
   async function save(){
-    if(lock.current||saved||!ready)return;
+    if(lock.current||disabled)return;
     const amountCents=parseAmountCents(amount);
     if(amountCents===null){setError('Enter a valid positive amount with up to 2 decimal places.');return;}
     lock.current=true;setSaving(true);setError('');Keyboard.dismiss();
@@ -79,8 +82,8 @@ export function ExpenseForm({ initial, onSaved }: { initial?: Expense; onSaved?:
         <SaveExpenseButton editing={Boolean(initial)} saving={saving} saved={saved} disabled={disabled} onPress={save}/>
       </View>
     </KeyboardAvoidingView>
-    <NumericKeypad visible={sheet==='amount'} value={amount} close={()=>setSheet(null)} recent={initial?[]:recent} onPreset={amount=>{if(lock.current||sheet!=='amount')return;change({amount});setError('');setSheet(null);}} onChange={key=>{if(lock.current||sheet!=='amount')return;change(current=>({amount:nextAmount(current.amount,key)}));setError('');}}/>
-    <ExpenseDatePicker visible={sheet==='date'} value={date} select={date=>{if(!lock.current&&sheet==='date')change({date});}} close={()=>setSheet(null)}/>
+    <NumericKeypad visible={amountEditor.visible} value={amountEditor.value} close={amountEditor.close} onClosed={amountEditor.closed} recent={initial?[]:recent} onPreset={amountEditor.preset} onChange={amountEditor.key}/>
+    <ExpenseDatePicker visible={dateOpen} value={date} select={date=>{if(!lock.current&&dateOpen)change({date});}} close={()=>setDateOpen(false)} onClosed={()=>setDateActive(false)}/>
   </>;
 }
 const styles=StyleSheet.create({

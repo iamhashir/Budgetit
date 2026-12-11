@@ -1,23 +1,18 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { motion, radii, spacing, useDesignSystem } from '../../theme';
 import { LiquidPressable, useReducedMotion } from '../../ui/motion';
 import { ExpenseSheet } from './ExpenseSheet';
 
-export function nextAmount(value: string, key: string): string {
-  if (key === 'back') return value.slice(0, -1);
-  if (key === '.') return value.includes('.') ? value : (value || '0') + '.';
-  if (!/^\d$/.test(key)) return value;
-  const next = value === '0' ? key : value + key;
-  return /^\d{1,10}(?:\.\d{0,2})?$/.test(next) && next.length <= 13 ? next : value;
-}
+export { nextAmount } from '../../services/amountEditor';
 export function AmountInput({ value, disabled, open }: { value: string; disabled: boolean; open: () => void }) {
   const { colors } = useDesignSystem();
   const reduced = useReducedMotion();
   const scale = useSharedValue(1);
-  useEffect(() => { if (reduced) scale.value = 1; else scale.value = withSequence(withTiming(motion.contentPulse.scale, { duration: motion.contentPulse.riseMs }), withTiming(1, { duration: motion.contentPulse.settleMs })); }, [value, reduced, scale]);
+  const previous=useRef(value);
+  useEffect(() => {const changed=previous.current!==value;previous.current=value;if(reduced)scale.value=1;else if(changed)scale.value=withSequence(withTiming(motion.contentPulse.scale,{duration:motion.contentPulse.riseMs}),withTiming(1,{duration:motion.contentPulse.settleMs}));},[value,reduced,scale]);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return <LiquidPressable profile="standard" haptic="none" highlightRadius={radii.lg} disabled={disabled} accessibilityRole="button" accessibilityLabel={`Expense amount AED ${value || '0.00'}`} accessibilityHint="Open numeric keypad" onPress={open}
     style={[styles.hero, { backgroundColor: colors.surfaceGlassStrong, borderColor: colors.glassBorder }]}>
@@ -29,9 +24,9 @@ export function AmountInput({ value, disabled, open }: { value: string; disabled
     <LinearGradient colors={colors.bubbleGradient} style={styles.accent}/>
   </LiquidPressable>;
 }
-export function NumericKeypad({ visible, value, onChange, close, recent=[], onPreset }: { visible: boolean; value: string; onChange: (key: string) => void; close: () => void; recent?:string[]; onPreset?: (amount:string)=>void }) {
+export function NumericKeypad({ visible, value, onChange, close, onClosed, recent=[], onPreset }: { visible: boolean; value: string; onChange: (key: string) => void; close: () => void; onClosed?:()=>void; recent?:string[]; onPreset?: (amount:string)=>void }) {
   const { colors } = useDesignSystem();
-  return <ExpenseSheet visible={visible} title="Expense amount" close={close}>
+  return <ExpenseSheet visible={visible} title="Expense amount" profile="keypad" close={close} onClosed={onClosed}>
     <Text accessibilityLiveRegion="polite" numberOfLines={1} adjustsFontSizeToFit style={[styles.preview, { color: colors.text }]}>AED {value || '0.00'}</Text>
     {recent.length>0&&onPreset&&<View style={styles.recent}><Text style={{color:colors.mutedText,fontSize:13,fontWeight:'600'}}>Recent amounts</Text><View style={styles.recentRow}>{recent.map(amount=><LiquidPressable key={amount} profile="capsule" highlightRadius={radii.pill} accessibilityRole="button" accessibilityLabel={'AED '+amount} onPress={()=>onPreset(amount)} style={[styles.preset,{backgroundColor:colors.primarySoft}]}><Text style={{color:colors.text,fontWeight:'700',fontVariant:['tabular-nums']}}>{amount}</Text></LiquidPressable>)}</View></View>}
     {['123', '456', '789', '.0⌫'].map(row => <View key={row} style={styles.keyRow}>{Array.from(row).map(key => <View key={key} style={{ flex: 1 }}>
