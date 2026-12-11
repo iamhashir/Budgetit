@@ -30,5 +30,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Type-check
         run: npm run typecheck
+
+      - name: Financial service tests
+        run: npm test
       - name: Run Expo Doctor
         run: npx expo-doctor@latest
