@@ -57,7 +57,7 @@ export function TransactionsScreen({navigation,route}:NativeStackScreenProps<Roo
       </View>
       </View>}
       renderSectionHeader={({section})=><Text accessibilityRole="header" style={[styles.heading,{color:colors.mutedText}]}>{sort==='highest'?section.title:expenseDateLabel(section.title)}</Text>}
-      renderItem={({item})=><View style={{marginBottom:spacing.sm}}><LiquidSwipeRow onOpen={rowOpened} onClose={rowClosed} onEdit={()=>{closeRow();navigation.navigate('EditExpense',{id:item.id});}}><ExpenseRow expense={item} onPress={()=>{closeRow();actions.open(item);}}/></LiquidSwipeRow></View>}
+      renderItem={({item})=><View style={{marginBottom:spacing.sm}}><LiquidSwipeRow onOpen={rowOpened} onClose={rowClosed} onEdit={()=>{closeRow();if(!refreshing)navigation.navigate('EditExpense',{id:item.id});}}><ExpenseRow expense={item} disabled={refreshing} onPress={()=>{closeRow();actions.open(item);}}/></LiquidSwipeRow></View>}
       ListEmptyComponent={loading?<LoadingSkeleton kind="list"/>:error?<LiquidPressable profile="capsule" accessibilityRole="button" onPress={refresh} style={styles.empty}><Text style={{color:colors.text}}>Unable to load expenses. Try again</Text></LiquidPressable>:<View style={styles.empty}><Text style={{color:colors.mutedText}}>No matching expenses</Text></View>}/>
     {actions.undo&&<UndoBanner busy={actions.busy} error={actions.visible?'':actions.error} restore={()=>void actions.restore()}/>}
     </KeyboardAvoidingView>

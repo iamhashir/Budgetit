@@ -38,7 +38,7 @@ export function ExpenseForm({ initial, onSaved }: { initial?: Expense; onSaved?:
   const disabled=!ready||saving||saved;
   const today=dateKey(new Date());
   const dateLabel=date===today?'Today':date===yesterdayKey()?'Yesterday':fromDateKey(date).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
-  function open(which:'amount'|'date'){Keyboard.dismiss();tapFeedback();setSheet(which);}
+  function open(which:'amount'|'date'){if(lock.current||!ready)return;Keyboard.dismiss();tapFeedback();setSheet(which);}
   async function save(){
     if(lock.current||saved||!ready)return;
     const amountCents=parseAmountCents(amount);
@@ -64,14 +64,14 @@ export function ExpenseForm({ initial, onSaved }: { initial?: Expense; onSaved?:
       <ScrollView style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <AmountInput value={amount} disabled={disabled} open={()=>open('amount')}/>
         <Text accessibilityRole="header" style={[styles.label,{color:colors.text}]}>Category</Text>
-        <CategorySelector value={category} disabled={disabled} onChange={category=>change({category})}/>
+        <CategorySelector value={category} disabled={disabled} onChange={category=>{if(!lock.current)change({category});}}/>
         <LiquidPressable profile="subtle" haptic="none" highlightRadius={radii.md} disabled={disabled} accessibilityRole="button" accessibilityLabel={`Date, ${dateLabel}, ${date}`} onPress={()=>open('date')} style={[styles.dateRow,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>
           <SymbolView name={{ios:'calendar',android:'calendar_today',web:'calendar_today'}} size={21} tintColor={colors.primary}/>
           <Text style={{flex:1,color:colors.text,fontSize:15,fontWeight:'700'}}>{dateLabel}</Text>
           <Text style={{color:colors.mutedText,fontSize:13}}>{fromDateKey(date).toLocaleDateString(undefined,{day:'numeric',month:'short'})}</Text>
           <SymbolView name={{ios:'chevron.right',android:'chevron_right',web:'chevron_right'}} size={19} tintColor={colors.mutedText}/>
         </LiquidPressable>
-        <ExpenseNote value={note} disabled={disabled} onChange={note=>change({note})}/>
+        <ExpenseNote value={note} disabled={disabled} onChange={note=>{if(!lock.current)change({note});}}/>
       </ScrollView>
       <View style={[styles.footer,{paddingBottom:initial ? 0 : Math.max(0,insets.bottom-8)}]}>
         {warning&&!initial?<Text accessibilityRole="alert" style={{color:colors.mutedText,fontSize:13}}>Draft recovery unavailable. You can still save your expense.</Text>:null}
@@ -79,8 +79,8 @@ export function ExpenseForm({ initial, onSaved }: { initial?: Expense; onSaved?:
         <SaveExpenseButton editing={Boolean(initial)} saving={saving} saved={saved} disabled={disabled} onPress={save}/>
       </View>
     </KeyboardAvoidingView>
-    <NumericKeypad visible={sheet==='amount'} value={amount} close={()=>setSheet(null)} recent={initial?[]:recent} onPreset={amount=>{change({amount});setError('');setSheet(null);}} onChange={key=>{change(current=>({amount:nextAmount(current.amount,key)}));setError('');}}/>
-    <ExpenseDatePicker visible={sheet==='date'} value={date} select={date=>change({date})} close={()=>setSheet(null)}/>
+    <NumericKeypad visible={sheet==='amount'} value={amount} close={()=>setSheet(null)} recent={initial?[]:recent} onPreset={amount=>{if(lock.current||sheet!=='amount')return;change({amount});setError('');setSheet(null);}} onChange={key=>{if(lock.current||sheet!=='amount')return;change(current=>({amount:nextAmount(current.amount,key)}));setError('');}}/>
+    <ExpenseDatePicker visible={sheet==='date'} value={date} select={date=>{if(!lock.current&&sheet==='date')change({date});}} close={()=>setSheet(null)}/>
   </>;
 }
 const styles=StyleSheet.create({

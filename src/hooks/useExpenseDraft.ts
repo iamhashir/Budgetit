@@ -16,12 +16,13 @@ export function useExpenseDraft(initial?:Expense){
   const version=useRef(0);
   useEffect(()=>{
     alive.current=true;
+    let active=true;
     if(!initial)void draftRepository.read().then(value=>{
-      if(!alive.current)return;
+      if(!active)return;
       if(value){latest.current=value;setDraft(value);}
       setReady(true);
-    }).catch(()=>{if(alive.current){setWarning(true);setReady(true);}});
-    return()=>{alive.current=false;};
+    }).catch(()=>{if(active){setWarning(true);setReady(true);}});
+    return()=>{active=false;alive.current=false;};
   },[initial]);
   function change(update:Partial<ExpenseDraft>|((current:ExpenseDraft)=>Partial<ExpenseDraft>)){
     const next={...latest.current,...(typeof update==='function'?update(latest.current):update)};

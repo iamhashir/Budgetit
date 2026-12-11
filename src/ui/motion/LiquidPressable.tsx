@@ -17,7 +17,7 @@ type Props = PropsWithChildren<PressableProps & {
 
 export function LiquidPressable({
   children, style, containerStyle, profile = 'standard', haptic = 'selection',
-  highlightRadius, onPress, onPressIn, onPressOut, disabled, ...props
+  highlightRadius, onPress, onPressIn, onPressOut, disabled, onLayout, ...props
 }: Props) {
   const { colors } = useDesignSystem();
   const reduced = useReducedMotion();
@@ -46,7 +46,7 @@ export function LiquidPressable({
   }));
   return (
     <Animated.View onLayout={event=>{width.current=Math.max(1,event.nativeEvent.layout.width);}} style={[styles.container, containerStyle, deformation]}>
-      <Pressable {...props} disabled={disabled} style={style}
+      <Pressable {...props} onLayout={onLayout} disabled={disabled} style={style}
         onPressIn={event => {
           if (!disabled) {
             cancelAnimation(x); cancelAnimation(y); cancelAnimation(glow); cancelAnimation(size); cancelAnimation(tilt); cancelAnimation(shift);

@@ -32,17 +32,23 @@ export function MotionOverlay({ visible, onDismiss, onClosed, dismissEnabled = t
   const progress = useSharedValue(0);
   const drag = useSharedValue(0);
   const closeAllowed = visible && dismissEnabled;
-  const dismissRef = useRef(onDismiss);
-  dismissRef.current = onDismiss;
-  const requestClose = () => { if(closeAllowed) dismissRef.current(); };
+  const dismissRef = useRef({ allowed: closeAllowed, close: onDismiss });
+  dismissRef.current = { allowed: closeAllowed, close: onDismiss };
+  const requestClose = () => { if(dismissRef.current.allowed) dismissRef.current.close(); };
+  const dismissGesture = useSharedValue(false);
   const gesture = Gesture.Pan().enabled(profile==='sheet' && closeAllowed && !reduced)
     .activeOffsetY([-motion.drawer.activation,motion.drawer.activation])
     .failOffsetX([-16,16])
-    .onBegin(()=>{cancelAnimation(drag);})
+    .onBegin(()=>{cancelAnimation(drag);dismissGesture.value=false;})
     .onUpdate(event=>{drag.value=resistedSheetDrag(event.translationY);})
-    .onEnd(event=>{if(shouldDismissSheet(event.translationY,event.velocityY))scheduleOnRN(requestClose);})
-    .onFinalize(()=>{drag.value=withSpring(0,motion.overlay.spring);});
-  useEffect(()=>{if(!visible||reduced||!dismissEnabled){cancelAnimation(drag);drag.value=0;}},[visible,reduced,dismissEnabled,drag]);
+    .onEnd(event=>{
+      if(shouldDismissSheet(event.translationY,event.velocityY)){
+        dismissGesture.value=true;
+        scheduleOnRN(requestClose);
+      }
+    })
+    .onFinalize(()=>{if(!dismissGesture.value)drag.value=withSpring(0,motion.overlay.spring);});
+  useEffect(()=>{if(reduced||!dismissEnabled){cancelAnimation(drag);drag.value=0;}},[reduced,dismissEnabled,drag]);
   const backdropOpacity = useSharedValue(0);
 
   useEffect(() => {
@@ -52,6 +58,7 @@ export function MotionOverlay({ visible, onDismiss, onClosed, dismissEnabled = t
     if (visible) {
       if (!mounted) {
         progress.value = 0;
+        drag.value = 0;
         backdropOpacity.value = 0;
         setMounted(true);
       } else {
@@ -64,6 +71,7 @@ export function MotionOverlay({ visible, onDismiss, onClosed, dismissEnabled = t
         backdropOpacity.value = 0;
         setMounted(false);
       } else {
+        if(profile==='sheet')drag.value=withTiming(Math.max(drag.value,motion.drawer.dismissDistance),{duration:motion.overlay.fadeMs});
         const finishClose = () => { if (!wantsVisible.current) setMounted(false); };
         backdropOpacity.value = withTiming(0, { duration: motion.overlay.fadeMs });
         progress.value = withTiming(0, { duration: motion.overlay.fadeMs }, finished => {
@@ -72,7 +80,7 @@ export function MotionOverlay({ visible, onDismiss, onClosed, dismissEnabled = t
       }
     }
     return () => { cancelAnimation(progress); cancelAnimation(backdropOpacity); };
-  }, [visible, mounted, reduced, progress, backdropOpacity]);
+  }, [visible, mounted, reduced, progress, backdropOpacity, drag, profile]);
 
   const panelMotion = useAnimatedStyle(() => ({
     opacity: Math.min(1, Math.max(0, progress.value)),

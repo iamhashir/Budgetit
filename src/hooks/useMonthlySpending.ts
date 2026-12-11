@@ -36,7 +36,8 @@ export function useMonthlySpending(period: Month) {
     return () => { active = false; };
   }, [start, end, key, focused, revision]);
 
-  const matching = snapshot?.start===start ? snapshot : cache.get(start);
+  const cached=cache.get(start);
+  const matching = snapshot?.start===start && (!cached||snapshot.revision>=cached.revision) ? snapshot : cached;
   const error=failure===key;
   const loading=!matching&&!error;
   const refreshing=Boolean(matching && !error && (matching.revision!==revision || completed!==key));

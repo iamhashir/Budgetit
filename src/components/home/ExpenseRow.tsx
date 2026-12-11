@@ -11,11 +11,11 @@ import { formatAED } from '../../services/spending';
 export function expenseDateLabel(date: string) {
   return date === dateKey(new Date()) ? 'Today' : date === yesterdayKey() ? 'Yesterday' : fromDateKey(date).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
 }
-export function ExpenseRow({ expense, onPress }: { expense: Expense; onPress: () => void }) {
+export function ExpenseRow({ expense, onPress, disabled=false }: { expense: Expense; onPress: () => void; disabled?:boolean }) {
   const { colors, mode }=useDesignSystem();
   const tint=expenseCategoryColors[mode][expense.category];
   const date=expenseDateLabel(expense.date);
-  return <LiquidPressable profile="subtle" highlightRadius={radii.md} accessibilityRole="button" accessibilityLabel={[expense.category,formatAED(expense.amountCents),date,expense.note].filter(Boolean).join(', ')} onPress={onPress} style={[styles.row,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>
+  return <LiquidPressable profile="subtle" highlightRadius={radii.md} accessibilityRole="button" disabled={disabled} accessibilityState={{disabled}} accessibilityLabel={[expense.category,formatAED(expense.amountCents),date,expense.note].filter(Boolean).join(', ')} onPress={onPress} style={[styles.row,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>
     <View style={[styles.icon,{backgroundColor:tint+'20'}]}><SymbolView name={categoryIcons[expense.category]} size={22} tintColor={tint}/></View>
     <View style={styles.info}><Text style={{fontWeight:'800',fontSize:15,color:colors.text}}>{expense.category}</Text><Text numberOfLines={2} style={{fontSize:13,color:colors.mutedText}}>{expense.note ? expense.note+' · '+date : date}</Text></View>
     <Text style={[styles.amount,{color:colors.text}]}>{formatAED(expense.amountCents)}</Text>
