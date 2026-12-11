@@ -38,11 +38,11 @@ export function MotionPressable({ children, style, onPressIn, onPressOut, glass 
       {glass && <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         <LinearGradient colors={mode === 'dark' ? ['#FFFFFF0D','#FFFFFF02','#00000015'] : ['#FFFFFF88','#FFFFFF10','#8272AF0A']} start={{x:0.15,y:0}} end={{x:0.85,y:1}} style={StyleSheet.absoluteFill}/>
       </View>}
+      {children}
       <Animated.View pointerEvents="none" style={[styles.wash, highlight]}/>
       <Animated.View pointerEvents="none" style={[styles.bloom, shine]}>
         <LinearGradient colors={['#FFFFFF00','#FFFFFF32','#FFFFFF00']} start={{x:0,y:0}} end={{x:1,y:1}} style={StyleSheet.absoluteFill}/>
       </Animated.View>
-      {children}
     </Pressable>
   </Animated.View>;
 }

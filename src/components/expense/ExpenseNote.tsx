@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { radii, spacing, useDesignSystem } from '../../theme';
 import Animated, { LinearTransition } from 'react-native-reanimated';

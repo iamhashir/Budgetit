@@ -14,10 +14,10 @@ export function ExpenseDatePicker({ visible, value, select, close }: { visible: 
   const offset = (new Date(y,m,1).getDay()+6)%7;
   const days = new Date(y,m+1,0).getDate();
   const slots = Array.from({length: Math.ceil((offset+days)/7)*7}, (_,i) => i-offset+1);
-  function pick(key: string) { tapFeedback(); select(key); close(); }
-  return <ExpenseSheet visible={visible} title="Date" close={close}>
+  function pick(key: string, dismiss: () => void) { tapFeedback(); select(key); dismiss(); }
+  return <ExpenseSheet visible={visible} title="Date" close={close}>{dismiss => <>
     <View style={styles.quick}>{[{label:'Today',key:dateKey(new Date())},{label:'Yesterday',key:yesterdayKey()}].map(item =>
-      <Pressable key={item.label} accessibilityRole="button" onPress={() => pick(item.key)} style={[styles.quickButton,{backgroundColor:colors.surfaceGlass}]}><Text style={{color:colors.text,fontWeight:'700'}}>{item.label}</Text></Pressable>)}</View>
+      <Pressable key={item.label} accessibilityRole="button" onPress={() => pick(item.key, dismiss)} style={[styles.quickButton,{backgroundColor:colors.surfaceGlass}]}><Text style={{color:colors.text,fontWeight:'700'}}>{item.label}</Text></Pressable>)}</View>
     <View style={styles.month}>
       <Pressable accessibilityRole="button" accessibilityLabel="Previous month" disabled={y===1900&&m===0} onPress={() => setMonth(new Date(y,m-1,1))} style={styles.arrow}><SymbolView name={{ios:'chevron.left',android:'chevron_left',web:'chevron_left'}} size={24} tintColor={colors.text}/></Pressable>
       <Text style={{color:colors.text,fontSize:17,fontWeight:'600'}}>{month.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</Text>
@@ -27,9 +27,9 @@ export function ExpenseDatePicker({ visible, value, select, close }: { visible: 
     {Array.from({length:slots.length/7},(_,i)=>slots.slice(i*7,i*7+7)).map((row,i)=><View key={i} style={styles.week}>{row.map(d=>{
       if(d<1||d>days)return <View key={d} style={{flex:1}}/>;
       const key=dateKey(new Date(y,m,d,12)), selected=key===value;
-      return <Pressable key={d} accessibilityRole="button" accessibilityLabel={key} accessibilityState={{selected}} onPress={()=>pick(key)} style={[styles.day,{backgroundColor:selected?colors.primarySoft:'transparent',borderColor:selected?colors.primary:'transparent'}]}><Text style={{color:colors.text,fontWeight:selected?'800':'500'}}>{d}</Text></Pressable>;
+      return <Pressable key={d} accessibilityRole="button" accessibilityLabel={key} accessibilityState={{selected}} onPress={()=>pick(key, dismiss)} style={[styles.day,{backgroundColor:selected?colors.primarySoft:'transparent',borderColor:selected?colors.primary:'transparent'}]}><Text style={{color:colors.text,fontWeight:selected?'800':'500'}}>{d}</Text></Pressable>;
     })}</View>)}
-  </ExpenseSheet>;
+  </>}</ExpenseSheet>;
 }
 const styles=StyleSheet.create({
   quick:{flexDirection:'row',gap:spacing.sm,marginVertical:spacing.sm},

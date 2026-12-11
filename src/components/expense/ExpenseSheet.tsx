@@ -1,4 +1,4 @@
-import { useEffect, useRef, type PropsWithChildren } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -9,15 +9,15 @@ import { spacing, useDesignSystem } from '../../theme';
 import { useReducedMotion, tapFeedback } from './feedback';
 import { MotionPressable } from './MotionPressable';
 
-export function ExpenseSheet({ visible, title, close, children }: PropsWithChildren<{ visible: boolean; title: string; close: () => void }>) {
+export function ExpenseSheet({ visible, title, close, children }: { visible: boolean; title: string; close: () => void; children: ReactNode | ((dismiss: () => void) => ReactNode) }) {
   const { colors, mode } = useDesignSystem();
   const { height } = useWindowDimensions();
   const reduced = useReducedMotion();
   const y = useSharedValue(height);
   const start = useSharedValue(0);
   const closing = useRef(false);
-  useEffect(() => { if (visible) { closing.current = false; y.value = reduced ? 0 : height; } }, [visible, height, reduced, y]);
-  const animateIn = () => { y.value = reduced ? 0 : withSpring(0, { damping: 26, stiffness: 230, mass: 0.92 }); };
+  useEffect(() => { if (!visible) { closing.current = false; y.value = height; } else if (reduced && !closing.current) { y.value = 0; } }, [visible, height, reduced, y]);
+  const animateIn = () => { closing.current = false; y.value = reduced ? 0 : withSpring(0, { damping: 26, stiffness: 230, mass: 0.92 }); };
   const dismiss = () => {
     if (closing.current) return;
     closing.current = true;
@@ -47,7 +47,7 @@ export function ExpenseSheet({ visible, title, close, children }: PropsWithChild
               <Text accessibilityRole="header" style={[styles.title, { color: colors.mutedText }]}>{title}</Text>
             </View>
           </GestureDetector>
-          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bounces={false} style={{ flexShrink: 1 }} contentContainerStyle={{ paddingBottom: spacing.sm }}>{children}</ScrollView>
+          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bounces={false} style={{ flexShrink: 1 }} contentContainerStyle={{ paddingBottom: spacing.sm }}>{typeof children === 'function' ? children(dismiss) : children}</ScrollView>
           <MotionPressable accessibilityRole="button" onPress={() => { tapFeedback(); dismiss(); }} style={[styles.done,{backgroundColor:colors.primary}]}>
             <Text style={{color:mode==='dark'?'#211B30':'#FFFFFF',fontSize:16,fontWeight:'700'}}>Done</Text>
           </MotionPressable>

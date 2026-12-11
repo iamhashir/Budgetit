@@ -154,3 +154,13 @@ The development app has a separate Android package ID and SQLite database, so it
 ### Caching and verification
 
 npm download caching is keyed using package.json because no lockfile is tracked. Both Android builds use setup-gradle and explicitly enable Gradle's build cache. The first build may still be slow, and cache misses or native changes can require full compilation. Fast checks do not prove that Android compiles or that SQLite works on a physical device; run a release build and device smoke test before distributing native changes.
+
+## Liquid glass UI — device verification
+
+The redesigned Add screen uses SDK-compatible expo-blur, Reanimated and Gesture Handler. After pulling the UI change, install dependencies before rebuilding the native APK. Android 12 and later use native backdrop blur; older Android uses a translucent fallback. Press effects are an animated glass approximation, not Apple's native optical refraction.
+
+- Test light and dark appearances and high system font sizes.
+- Enter 25.50, try duplicate decimals, backspace, a trailing decimal, and the maximum permitted amount. Save twice quickly and confirm only one record was written.
+- Open amount and date drawers repeatedly; use Done, system Back, tap outside and swipe down from the handle. Verify date selection closes the drawer, notes expand without clipping and keyboard does not cover the form.
+- Enable reduced motion; repeat the drawer and button tests. Verify offline expense persistence after restarting.
+- Check navigation, save button placement, blur rendering and animation smoothness on a physical Android device.

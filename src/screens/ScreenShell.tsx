@@ -24,6 +24,7 @@ export function ScreenShell({ title, children, compact = false, frosted = false 
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <BlurTargetView ref={blurTarget} style={styles.safeArea}>
       <LinearGradient
         colors={colors.backgroundGradient}
         start={{ x: 0, y: 0 }}
@@ -33,7 +34,6 @@ export function ScreenShell({ title, children, compact = false, frosted = false 
 
       <LinearGradient pointerEvents="none" colors={[colors.glowPurple, 'transparent', colors.glowPink]} start={{x:0.9,y:0}} end={{x:0,y:1}} style={StyleSheet.absoluteFill}/>
 
-      <BlurTargetView ref={blurTarget} style={styles.safeArea}>
       <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
         <View style={styles.content}>
           {compact ? <Text accessibilityRole="header" style={[styles.compactTitle, { color: colors.text }]}>{title}</Text> : <View style={[styles.headerShadow, { shadowColor: colors.navShadow }]}>
