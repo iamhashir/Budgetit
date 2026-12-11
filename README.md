@@ -125,3 +125,32 @@ The Add screen saves expenses locally through SQLite. Authentication and cloud e
 3. Force-stop and reopen the app, return to Add and verify the record persists.
 4. Try a zero amount, more than two decimal places, and an invalid date. Verify rejection without saving.
 5. Verify Home → Add → Settings navigation and light/dark themes.
+
+
+## Faster Android development
+
+Normal pushes and pull requests run **Fast code checks** (npm install, TypeScript and Expo Doctor). They no longer automatically compile a full Android APK. The existing Android Release APK workflow is now manual.
+
+### Generate a standalone release APK
+
+On GitHub, open Actions → Android Release APK → Run workflow. Choose the desired branch (normally main). Download the Budgetit-release-apk artifact once the workflow succeeds. Release installation does not need a running development server.
+
+### Fast Refresh on a phone
+
+1. On GitHub, open Actions → Android Development APK → Run workflow, normally on main.
+2. Download and unzip the Budgetit-development-apk artifact; install Budgetit-dev.apk on the Android device.
+3. On a computer with Node.js 22.13+ and a clone of the matching branch, run:
+   ```sh
+   npm install
+   npx expo install expo-dev-client
+   BUDGETIT_DEV_BUILD=1 npx expo start --dev-client
+   ```
+   On Windows PowerShell, set `$env:BUDGETIT_DEV_BUILD = "1"` before running `npx expo start --dev-client`.
+4. Open Budgetit Dev on the phone and connect to the Metro server by scanning its QR code. Use the same network, or add `--tunnel` if LAN access is unavailable.
+5. Edit TypeScript/JavaScript and save to see changes through Fast Refresh. Pull newer commits into the local checkout when working through GitHub.
+
+The development app has a separate Android package ID and SQLite database, so it does not replace the release app. A new development APK is required for native dependency, SDK or native configuration changes. Debug signing keys may differ on fresh runners; if an update cannot be installed, uninstall only Budgetit Dev (its local test data will be lost), not the release app. Fast Refresh needs a running Metro server; a GitHub push alone does not update an installed APK.
+
+### Caching and verification
+
+npm download caching is keyed using package.json because no lockfile is tracked. Both Android builds use setup-gradle and explicitly enable Gradle's build cache. The first build may still be slow, and cache misses or native changes can require full compilation. Fast checks do not prove that Android compiles or that SQLite works on a physical device; run a release build and device smoke test before distributing native changes.
