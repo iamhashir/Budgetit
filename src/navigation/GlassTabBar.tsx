@@ -1,10 +1,8 @@
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from 'expo-symbols';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import {
-  AccessibilityInfo,
   type LayoutChangeEvent,
   Pressable,
   StyleSheet,
@@ -22,29 +20,17 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { palette, radii, typography } from '../theme/theme';
+import { motion, palette, radii, typography } from '../theme/theme';
+
+import { tapFeedback, useReducedMotion } from '../ui/motion';
 
 const BAR_PADDING = 6;
-const DRAG_ACTIVE_OFFSET = 8;
-const RAPID_TAP_GUARD_MS = 320;
+const DRAG_ACTIVE_OFFSET = motion.interaction.dragActivationOffset;
+const RAPID_TAP_GUARD_MS = motion.interaction.rapidTapGuardMs;
 
-const SNAP_SPRING = {
-  damping: 17,
-  stiffness: 210,
-  mass: 0.82,
-} as const;
-
-const TRAIL_SPRING = {
-  damping: 22,
-  stiffness: 150,
-  mass: 0.95,
-} as const;
-
-const PRESS_RELEASE_SPRING = {
-  damping: 13,
-  stiffness: 360,
-  mass: 0.48,
-} as const;
+const SNAP_SPRING = motion.spring.snap;
+const TRAIL_SPRING = motion.spring.trail;
+const PRESS_RELEASE_SPRING = motion.spring.pressRelease;
 
 function clamp(value: number, min: number, max: number) {
   'worklet';
@@ -141,7 +127,7 @@ function NavTabButton({
 export function GlassTabBar({ state, descriptors, navigation, insets }: BottomTabBarProps) {
   const isDark = useColorScheme() === 'dark';
   const colors = isDark ? palette.dark : palette.light;
-  const [reduceMotion, setReduceMotion] = useState(false);
+  const reduceMotion = useReducedMotion();
   const lastAcceptedTapRef = useRef<{ index: number; at: number } | null>(null);
   const routeCount = state.routes.length;
   const maxIndex = Math.max(routeCount - 1, 0);
@@ -158,22 +144,9 @@ export function GlassTabBar({ state, descriptors, navigation, insets }: BottomTa
   const bubblePressScale = useSharedValue(1);
   const splashScale = useSharedValue(0.18);
   const splashOpacity = useSharedValue(0);
-  const reducedMotionShared = useSharedValue(false);
+  const reducedMotionShared = useSharedValue(true);
 
-  useEffect(() => {
-    const applyReduceMotion = (enabled: boolean) => {
-      setReduceMotion(enabled);
-      reducedMotionShared.value = enabled;
-    };
-
-    void AccessibilityInfo.isReduceMotionEnabled().then(applyReduceMotion);
-    const subscription = AccessibilityInfo.addEventListener(
-      'reduceMotionChanged',
-      applyReduceMotion,
-    );
-
-    return () => subscription.remove();
-  }, [reducedMotionShared]);
+  useEffect(() => { reducedMotionShared.value = reduceMotion; }, [reduceMotion, reducedMotionShared]);
 
   useEffect(() => {
     lastAcceptedTapRef.current = null;
@@ -229,16 +202,16 @@ export function GlassTabBar({ state, descriptors, navigation, insets }: BottomTa
     cancelAnimation(splashOpacity);
 
     if (reduceMotion) {
-      bubblePressScale.value = 0.96;
+      bubblePressScale.value = motion.interaction.reducedMotionPressedScale;
       splashOpacity.value = 0;
       return;
     }
 
-    bubblePressScale.value = withTiming(0.91, { duration: 76 });
-    splashScale.value = 0.18;
-    splashOpacity.value = 0.62;
-    splashScale.value = withTiming(1.55, { duration: 340 });
-    splashOpacity.value = withTiming(0, { duration: 390 });
+    bubblePressScale.value = withTiming(motion.interaction.pressedBubbleScale, { duration: motion.duration.pressIn });
+    splashScale.value = motion.interaction.splashStartScale;
+    splashOpacity.value = motion.interaction.splashOpacity;
+    splashScale.value = withTiming(motion.interaction.splashEndScale, { duration: motion.duration.splashExpand });
+    splashOpacity.value = withTiming(0, { duration: motion.duration.splashFade });
   };
 
   const animateBubblePressOut = () => {
@@ -275,7 +248,7 @@ export function GlassTabBar({ state, descriptors, navigation, insets }: BottomTa
     if (!event.defaultPrevented && index !== state.index) {
       lastAcceptedTapRef.current = { index, at: now };
       snapBubbleToIndex(index);
-      void Haptics.selectionAsync();
+      tapFeedback();
       navigation.navigate(route.name, route.params);
     }
   };
@@ -342,8 +315,8 @@ export function GlassTabBar({ state, descriptors, navigation, insets }: BottomTa
       bubblePressScale.value = 1;
 
       if (!reducedMotionShared.value) {
-        liftY.value = withTiming(-3, { duration: 90 });
-        scaleY.value = withTiming(1.035, { duration: 90 });
+        liftY.value = withTiming(motion.interaction.dragLift, { duration: motion.duration.dragLift });
+        scaleY.value = withTiming(motion.interaction.dragScaleY, { duration: motion.duration.dragLift });
       }
     })
     .onUpdate((event) => {
@@ -358,7 +331,7 @@ export function GlassTabBar({ state, descriptors, navigation, insets }: BottomTa
         0,
         maxIndex,
       );
-      const velocityStrength = clamp(Math.abs(event.velocityX) / 1800, 0, 1);
+      const velocityStrength = clamp(Math.abs(event.velocityX) / motion.interaction.swipeVelocityReference, 0, 1);
       const direction = event.velocityX === 0 ? 0 : event.velocityX > 0 ? 1 : -1;
 
       activePosition.value = nextPosition;
@@ -381,7 +354,7 @@ export function GlassTabBar({ state, descriptors, navigation, insets }: BottomTa
         return;
       }
 
-      const velocityProjection = (event.velocityX / width) * 0.11;
+      const velocityProjection = (event.velocityX / width) * motion.interaction.swipeVelocityProjection;
       const targetIndex = Math.round(
         clamp(activePosition.value + velocityProjection, 0, maxIndex),
       );

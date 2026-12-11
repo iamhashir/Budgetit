@@ -42,3 +42,32 @@ const spring = ds.motion.spring.snap;
 - New frontend copy still requires explicit approval before being added to screens.
 
 This structure is intended to play the same role as a typed Tailwind configuration: a small central vocabulary controls the visual behavior of the whole app.
+
+## Shared interaction architecture
+
+All new interactive UI uses `src/ui/motion` rather than inventing its own press animation. Preserve the existing semantic color palette and component geometry. Motion is a layer, not a redesign.
+
+- `MotionProvider`: one OS reduced-motion subscription at the app root.
+- `LiquidPressable`: use `profile="capsule"` for primary actions and selections, `key` for numeric input, `standard` for cards, `subtle` for rows and small controls. It adds a transient touch-position highlight and elastic squash/recovery without changing the resting appearance. Supply `containerStyle` for flex/grid geometry and `highlightRadius` matching the existing border radius.
+- `MotionOverlay`: sheet/dialog/menu entrance profiles with shared backdrop, native Back and tap-outside dismissal. Menus that need anchor positioning should reuse these tokens in a dedicated anchored component. No new menu/dialog content is introduced here.
+- `feedback`: selection/light haptic on accepted press, success only after persistence; avoid duplicate feature-level haptic calls by setting `haptic="none"` when the caller owns feedback.
+- Navigation retains its custom drag bubble but shares motion tokens and accessibility/haptics infrastructure. Do not wrap the tab hit areas in a second press animation.
+- Reduced motion disables deformation; retain a brief non-moving highlight. Never animate disabled controls or block business logic on an animation.
+
+### Usage
+
+```tsx
+import { LiquidPressable, MotionOverlay } from '../ui/motion';
+
+<LiquidPressable profile="capsule" highlightRadius={24} onPress={handlePress}>
+  {/* Existing button content and styles */}
+</LiquidPressable>
+
+<MotionOverlay visible={open} onDismiss={close} profile="dialog">
+  {/* Existing dialog surface */}
+</MotionOverlay>
+```
+
+### Device verification
+
+Check rapid taps, long press/release, canceled touches while scrolling, disabled/save states, keypad and calendar grid alignment, sheet open/close via Done, Android Back and backdrop, navigation drag, dark/light appearance, and reduced motion. TypeScript passing is not proof of physical-device rendering or haptic quality. This change intentionally preserves current drawer shape and navigation design; drag-to-dismiss drawers can be added separately after approval.

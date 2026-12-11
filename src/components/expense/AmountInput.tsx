@@ -2,10 +2,9 @@ import { StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { useEffect } from 'react';
-import { radii, spacing, useDesignSystem } from '../../theme';
-import { MotionPressable } from './MotionPressable';
+import { motion, radii, spacing, useDesignSystem } from '../../theme';
+import { LiquidPressable, useReducedMotion } from '../../ui/motion';
 import { ExpenseSheet } from './ExpenseSheet';
-import { tapFeedback, useReducedMotion } from './feedback';
 
 export function nextAmount(value: string, key: string): string {
   if (key === 'back') return value.slice(0, -1);
@@ -18,9 +17,9 @@ export function AmountInput({ value, disabled, open }: { value: string; disabled
   const { colors } = useDesignSystem();
   const reduced = useReducedMotion();
   const scale = useSharedValue(1);
-  useEffect(() => { if (!reduced) scale.value = withSequence(withTiming(1.025, { duration: 65 }), withTiming(1, { duration: 100 })); }, [value, reduced, scale]);
+  useEffect(() => { if (reduced) scale.value = 1; else scale.value = withSequence(withTiming(motion.contentPulse.scale, { duration: motion.contentPulse.riseMs }), withTiming(1, { duration: motion.contentPulse.settleMs })); }, [value, reduced, scale]);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
-  return <MotionPressable disabled={disabled} accessibilityRole="button" accessibilityLabel={`Expense amount AED ${value || '0.00'}`} accessibilityHint="Open numeric keypad" onPress={open}
+  return <LiquidPressable profile="standard" haptic="none" highlightRadius={radii.lg} disabled={disabled} accessibilityRole="button" accessibilityLabel={`Expense amount AED ${value || '0.00'}`} accessibilityHint="Open numeric keypad" onPress={open}
     style={[styles.hero, { backgroundColor: colors.surfaceGlassStrong, borderColor: colors.glassBorder }]}>
     <Text style={{ color: colors.mutedText, fontSize: 13, fontWeight: '600' }}>Expense amount</Text>
     <Animated.View style={[styles.amountRow, animated]}>
@@ -28,18 +27,18 @@ export function AmountInput({ value, disabled, open }: { value: string; disabled
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.45} style={[styles.amount, { color: value ? colors.text : colors.mutedText }]}>{value || '0.00'}</Text>
     </Animated.View>
     <LinearGradient colors={colors.bubbleGradient} style={styles.accent}/>
-  </MotionPressable>;
+  </LiquidPressable>;
 }
 export function NumericKeypad({ visible, value, onChange, close }: { visible: boolean; value: string; onChange: (key: string) => void; close: () => void }) {
   const { colors } = useDesignSystem();
   return <ExpenseSheet visible={visible} title="Expense amount" close={close}>
     <Text accessibilityLiveRegion="polite" numberOfLines={1} adjustsFontSizeToFit style={[styles.preview, { color: colors.text }]}>AED {value || '0.00'}</Text>
     {['123', '456', '789', '.0⌫'].map(row => <View key={row} style={styles.keyRow}>{Array.from(row).map(key => <View key={key} style={{ flex: 1 }}>
-      <MotionPressable accessibilityRole="button" accessibilityLabel={key === '⌫' ? 'Backspace' : key === '.' ? 'Decimal point' : key}
-        onPress={() => { tapFeedback(); onChange(key === '⌫' ? 'back' : key); }}
+      <LiquidPressable profile="key" highlightRadius={radii.md} accessibilityRole="button" accessibilityLabel={key === '⌫' ? 'Backspace' : key === '.' ? 'Decimal point' : key}
+        onPress={() => onChange(key === '⌫' ? 'back' : key)}
         style={[styles.key, { backgroundColor: colors.surfaceGlassStrong, borderColor: colors.border }]}>
         <Text style={{ color: colors.text, fontSize: 26, fontWeight: '700' }}>{key}</Text>
-      </MotionPressable>
+      </LiquidPressable>
     </View>)}</View>)}
   </ExpenseSheet>;
 }
