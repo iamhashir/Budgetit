@@ -79,3 +79,5 @@ Check rapid taps, long press/release, canceled touches while scrolling, disabled
 ## Transaction hierarchy
 
 Use semantic text and muted text for content, existing glass surfaces for grouped controls and category tokens only for icons/selection. Use the new danger/dangerSoft semantic pair solely for destructive actions; do not use decorative warning colors. Native stack handles screen navigation, SectionList handles history virtualization, shared motion primitives handle local presses and overlays. Keep the Add form reusable for editing.
+
+`LiquidSwipeRow` wraps Gesture Handler's ReanimatedSwipeable, uses centralized gesture parameters and disables swipe under reduced motion. Keep one row open at a time and never commit destructive operations on a swipe alone.

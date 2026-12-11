@@ -161,7 +161,7 @@ Home reads the selected calendar month's expenses from SQLite using a parameteri
 
 ## Transaction management
 
-Home → View all opens a native-stack history screen with calendar month, category, search and sort controls. SectionList virtualizes rows. The details sheet exposes edit and confirmed delete actions. Editing reuses the Add form and updates the same SQLite ID. Undo restores the last deleted record with its original ID and timestamps while the originating screen remains mounted; it is not a persistent recycle bin. Repository invalidation refreshes Home and history. Native stack uses existing screens/safe-area dependencies; reduced motion disables screen transitions. No database schema changes.
+Home → View all opens a native-stack history screen with calendar month, category, search and sort controls. SectionList virtualizes rows; swipe left to reveal an Edit action (disabled under reduced motion). Deletion always requires explicit confirmation. The details sheet exposes edit and confirmed delete actions. Editing reuses the Add form and updates the same SQLite ID. Undo restores the last deleted record with its original ID and timestamps while the originating screen remains mounted; it is not a persistent recycle bin. Repository invalidation refreshes Home and history. Native stack uses existing screens/safe-area dependencies; reduced motion disables screen transitions. No database schema changes.
 
 ## Local expense storage
 

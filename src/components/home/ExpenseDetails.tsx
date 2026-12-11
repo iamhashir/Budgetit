@@ -28,7 +28,7 @@ export function ExpenseDetails({ expense, visible, close, onClosed, edit, remove
       {error ? <Text accessibilityRole="alert" style={{color:colors.danger}}>{error}</Text>:null}
       {confirm ? <View style={[styles.field,{backgroundColor:colors.dangerSoft,borderColor:colors.danger}]}>
         <Text style={{color:colors.text,fontWeight:'800'}}>Delete expense?</Text>
-        <Text style={{color:colors.mutedText}}>You can undo this deletion from the current screen.</Text>
+        <Text style={{color:colors.mutedText}}>You can undo your last deletion while this screen is open.</Text>
         <LiquidPressable profile="capsule" disabled={busy} accessibilityRole="button" onPress={remove} style={styles.action}><Text style={{color:colors.danger,fontWeight:'800'}}>{busy?'Deleting…':'Delete expense'}</Text></LiquidPressable>
         <LiquidPressable profile="subtle" disabled={busy} accessibilityRole="button" onPress={()=>setConfirm(false)} style={styles.action}><Text style={{color:colors.text,fontWeight:'700'}}>Cancel</Text></LiquidPressable>
       </View>:<>

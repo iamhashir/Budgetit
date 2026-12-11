@@ -11,10 +11,10 @@ export function useExpenseActions() {
   const [error,setError]=useState('');
   const lock=useRef(false);
   const afterClose=useRef<(()=>void)|null>(null);
-  function open(expense:Expense){if(lock.current)return;setError('');setDetail(expense);setVisible(true);}
+  function open(expense:Expense){if(lock.current||afterClose.current)return;setError('');setDetail(expense);setVisible(true);}
   function close(){if(!lock.current)setVisible(false);}
   function edit(navigate:(id:string)=>void){
-    if(!detail||lock.current)return;
+    if(!detail||lock.current||afterClose.current)return;
     const id=detail.id;
     afterClose.current=()=>navigate(id);
     setVisible(false);
