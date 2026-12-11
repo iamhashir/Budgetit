@@ -28,7 +28,7 @@ export function summarizeSpending(expenses: readonly Expense[], days: number) {
     total += expense.amountCents;
     totals[expense.category] += expense.amountCents;
     const day = Number(expense.date.slice(-2)) - 1;
-    if (day >= 0 && day < days) daily[day] += expense.amountCents;
+    if (day >= 0 && day < days) daily[day] = (daily[day] ?? 0) + expense.amountCents;
   }
   return {
     total, daily, count: expenses.length,

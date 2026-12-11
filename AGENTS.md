@@ -28,6 +28,8 @@ These rules apply to all development in this repository. Read them before changi
 ## Verification and delivery
 
 - Inspect the current branch and existing implementation first. Keep changes focused and review the diff for unintended visual or functional changes.
+- Read `tsconfig.json` before implementation. Preserve `strict`, `noUncheckedIndexedAccess` and `noImplicitOverride`; guard indexed array/map access and nullable values. Do not silence errors with `any`, unchecked assertions, or relaxed compiler options.
+- Run `npm run typecheck` and `npm test` (when available) on the actual checkout before submitting a PR whenever an execution environment is available. If only remote editing is available, review against the strict compiler configuration, use CI as the verification gate, and report that checks are pending rather than verified.
 - Run `npm run typecheck` and Expo Doctor; verify CI on the exact PR head. Do not merge failing or pending checks or bypass branch protections. Do not merge without user authorization.
 - Check light/dark mode, reduced motion, grid alignment, rapid/canceled touches, navigation, overlay open/close and offline expense persistence as relevant. Physical-device animation and haptic quality must be tested separately; never claim they were verified by TypeScript alone.
 - Report actual verification results, limitations and any deviations. Do not claim native optical refraction or unimplemented gesture behavior.
