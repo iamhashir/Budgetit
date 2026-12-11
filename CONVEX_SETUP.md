@@ -1,20 +1,17 @@
 # Convex setup for Budgetit
 
-## Configured deployment
+## Current mode: local-first
 
-- Convex Cloud (client queries and mutations): `https://hidden-lark-330.convex.cloud`
-- HTTP Actions endpoint (only for HTTP actions): `https://hidden-lark-330.convex.site`
+SQLite (`budgetit.db`) is the source of truth. The app does not require accounts or send expense data to Convex. The existing Convex client provider, URL configuration and cloud schema remain available for later synchronization. The existing cloud ownership field is retained to avoid destructive schema changes.
 
-The Expo app uses the cloud URL by default. You can override it by putting `EXPO_PUBLIC_CONVEX_URL` in a local `.env.local`. The Android release workflow also sets this variable. The HTTP Actions URL is not a substitute for the Convex client URL and is not used by the expense form.
+- Client endpoint: `https://hidden-lark-330.convex.cloud`
+- HTTP actions endpoint: `https://hidden-lark-330.convex.site`
+- Override client URL with `EXPO_PUBLIC_CONVEX_URL` in `.env.local`.
 
-## Deploying backend functions
+The `expenses:list` and `expenses:add` functions intentionally reject every request. No anonymous access to financial records is enabled. This source change does not itself deploy cloud functions. The previous authenticated deployment, if present, remains unchanged until explicitly deployed.
 
-1. Install dependencies: `npm install`.
-2. Sign in to Convex: `npx convex login`.
-3. Link this repository to the **existing** Convex project corresponding to `hidden-lark-330` using `npx convex dev` and the interactive project selection (do not accidentally create a separate project).
-4. Run `npx convex dev --once` to deploy the schema and `expenses:list` / `expenses:add` functions and generate any local client typings.
-5. Run `npm run typecheck`, then `npm start` to test the Expo client.
+## Later cloud integration
 
-**Authentication is not yet configured.** Both backend functions require an authenticated identity and isolate data by identity subject. The Add page disables saving until sign-in is available. Configure Convex-compatible authentication before storing user financial records. Do not remove the identity checks to make the screen appear functional.
+Before enabling cloud storage, implement secure account ownership, per-user authorization, and synchronization using stable local UUIDs. Preserve local records during migration; do not expose the cloud table anonymously.
 
-**Status:** The URL is set in app and release build configuration, but connecting to an existing Convex deployment by URL alone does not deploy schema/functions or authenticate users. Those operations have not been completed from the GitHub connector.
+To deploy the disabled functions to the existing development project, install dependencies, use `npx convex login`, link the existing project with `npx convex dev`, then run `npx convex dev --once`. Do not accidentally create a separate project or deploy to production without reviewing the environment.

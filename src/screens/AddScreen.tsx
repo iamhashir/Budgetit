@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -15,15 +15,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { radii, spacing, useDesignSystem } from '../theme';
 import { ScreenShell } from './ScreenShell';
 
-const CATEGORIES = ['Food', 'Transport', 'Shopping', 'Bills', 'Health', 'Other'] as const;
-type Category = (typeof CATEGORIES)[number];
-type Expense = {
-  id: number;
-  amount: number;
-  category: Category;
-  date: string;
-  note: string;
-};
+import { CATEGORIES, type Category, type Expense, parseAmountCents } from '../database/schema';
+import { expenseRepository } from '../repositories/expenseRepository';
 
 function todayLocal(): string {
   const d = new Date();
@@ -53,21 +46,32 @@ export function AddScreen() {
   const [note, setNote] = useState('');
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const saveLock = useRef(false);
+
+  useEffect(() => {
+    let active = true;
+    expenseRepository.getAll().then((rows) => {
+      if (active) setExpenses(rows);
+    }).catch(() => {
+      if (active) setError('Unable to load saved expenses. Reopen the app to retry.');
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
 
   const total = useMemo(
-    () => expenses.reduce((sum, expense) => sum + expense.amount, 0),
+    () => expenses.reduce((sum, expense) => sum + expense.amountCents, 0),
     [expenses],
   );
 
-  function addExpense() {
-    const normalizedAmount = amount.trim();
-    if (!/^(?:\d+)(?:\.\d{1,2})?$/.test(normalizedAmount)) {
-      setError('Enter a valid amount with up to 2 decimal places.');
-      return;
-    }
-    const numericAmount = Number(normalizedAmount);
-    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
-      setError('Amount must be greater than zero.');
+  async function addExpense() {
+    if (saveLock.current || loading) return;
+    const amountCents = parseAmountCents(amount);
+    if (amountCents === null) {
+      setError('Enter a valid positive amount with up to 2 decimal places.');
       return;
     }
     if (!isValidDate(date.trim())) {
@@ -75,20 +79,23 @@ export function AddScreen() {
       return;
     }
 
-    setExpenses((current) => [
-      {
-        id: Date.now() + current.length,
-        amount: numericAmount,
-        category,
-        date: date.trim(),
-        note: note.trim(),
-      },
-      ...current,
-    ]);
-    setAmount('');
-    setNote('');
+    saveLock.current = true;
+    setSaving(true);
     setError('');
-    Alert.alert('Added for this session', 'This expense is not yet saved to permanent storage.');
+    try {
+      // Read existing records first so a failed initial load cannot hide older expenses.
+      const existing = await expenseRepository.getAll();
+      const saved = await expenseRepository.add({ amountCents, currency: 'AED', category, date: date.trim(), note: note.trim() });
+      setExpenses([saved, ...existing]);
+      setAmount('');
+      setNote('');
+      Alert.alert('Expense saved', 'Your expense is saved on this device.');
+    } catch {
+      setError('Unable to save expense. Please try again.');
+    } finally {
+      saveLock.current = false;
+      setSaving(false);
+    }
   }
 
   const inputStyle = [
@@ -114,12 +121,13 @@ export function AddScreen() {
             New expense
           </Text>
           <Text style={[styles.caption, { color: colors.mutedText }]}>
-            Expenses on this page are kept only while the app is running.
+            Expenses are saved on this device.
           </Text>
 
-          <Text style={labelStyle}>Amount</Text>
+          <Text style={labelStyle}>Amount (AED)</Text>
           <TextInput
-            accessibilityLabel="Expense amount"
+            accessibilityLabel="Expense amount in AED"
+            editable={!saving}
             value={amount}
             onChangeText={(value) => {
               setAmount(value);
@@ -141,6 +149,7 @@ export function AddScreen() {
                   key={item}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: selected }}
+                  disabled={saving}
                   onPress={() => setCategory(item)}
                   style={[
                     styles.chip,
@@ -159,6 +168,7 @@ export function AddScreen() {
           <Text style={labelStyle}>Date</Text>
           <TextInput
             accessibilityLabel="Expense date in year month day format"
+            editable={!saving}
             value={date}
             onChangeText={(value) => {
               setDate(value);
@@ -174,6 +184,7 @@ export function AddScreen() {
           <Text style={labelStyle}>Note (optional)</Text>
           <TextInput
             accessibilityLabel="Expense note"
+            editable={!saving}
             value={note}
             onChangeText={setNote}
             placeholder="What was this for?"
@@ -192,20 +203,22 @@ export function AddScreen() {
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Add expense for this session"
+            accessibilityLabel="Add expense"
+            accessibilityState={{ disabled: loading || saving, busy: saving }}
+            disabled={loading || saving}
             onPress={addExpense}
-            style={styles.saveButton}
+            style={[styles.saveButton, { opacity: loading || saving ? 0.5 : 1 }]}
           >
             <LinearGradient colors={colors.bubbleGradient} style={styles.saveGradient}>
-              <Text style={[styles.saveText, { color: colors.activeText }]}>Add expense</Text>
+              <Text style={[styles.saveText, { color: colors.activeText }]}>{saving ? 'Saving…' : 'Add expense'}</Text>
             </LinearGradient>
           </Pressable>
 
           <View style={[styles.summary, { backgroundColor: colors.surfaceGlassStrong, borderColor: colors.border }]}>
             <Text style={[styles.summaryHeading, { color: colors.text }]}>
-              This session · {expenses.length} {expenses.length === 1 ? 'expense' : 'expenses'}
+              Saved · {expenses.length} {expenses.length === 1 ? 'expense' : 'expenses'}
             </Text>
-            <Text style={[styles.total, { color: colors.primary }]}>{total.toFixed(2)}</Text>
+            <Text style={[styles.total, { color: colors.primary }]}>{loading ? '…' : (total / 100).toFixed(2)}</Text>
             {expenses.slice(0, 5).map((expense) => (
               <View key={expense.id} style={[styles.expenseRow, { borderTopColor: colors.border }]}>
                 <View style={styles.flex}>
@@ -217,7 +230,7 @@ export function AddScreen() {
                   </Text>
                 </View>
                 <Text style={[styles.expenseAmount, { color: colors.text }]}>
-                  {expense.amount.toFixed(2)}
+                  {(expense.amountCents / 100).toFixed(2)}
                 </Text>
               </View>
             ))}
