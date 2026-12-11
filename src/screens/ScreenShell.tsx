@@ -12,9 +12,10 @@ import {
 
 type ScreenShellProps = PropsWithChildren<{
   title: string;
+  compact?: boolean;
 }>;
 
-export function ScreenShell({ title, children }: ScreenShellProps) {
+export function ScreenShell({ title, children, compact = false }: ScreenShellProps) {
   const { colors } = useDesignSystem();
 
   return (
@@ -45,6 +46,9 @@ export function ScreenShell({ title, children }: ScreenShellProps) {
 
       <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
         <View style={styles.content}>
+          {compact ? (
+            <Text accessibilityRole="header" style={[styles.compactTitle, { color: colors.text }]}>{title}</Text>
+          ) : (
           <View style={[styles.headerShadow, { shadowColor: colors.navShadow }]}>
             <LinearGradient
               colors={colors.navRimGradient}
@@ -110,7 +114,8 @@ export function ScreenShell({ title, children }: ScreenShellProps) {
             </LinearGradient>
           </View>
 
-          <View style={styles.body}>{children}</View>
+          )}
+          <View style={[styles.body, compact && styles.compactBody]}>{children}</View>
         </View>
       </SafeAreaView>
     </View>
@@ -190,6 +195,8 @@ const styles = StyleSheet.create({
     right: header.shineInset,
     opacity: 0.76,
   },
+  compactTitle: { ...typography.screenTitle, fontSize: 28, lineHeight: 36, marginHorizontal: screen.bodyHorizontalPadding },
+  compactBody: { paddingTop: 12 },
   body: {
     flex: 1,
     paddingHorizontal: screen.bodyHorizontalPadding,
