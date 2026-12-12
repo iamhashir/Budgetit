@@ -1,7 +1,7 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { radii, useDesignSystem } from '../../theme';
+import { components,radii,spacing,useDesignSystem } from '../../theme';
 import { LiquidPressable } from '../../ui/motion';
 export function SaveExpenseButton({ saving, saved, disabled, onPress, editing=false, next=false }: { saving:boolean; saved:boolean; disabled:boolean; onPress:()=>void; editing?:boolean; next?:boolean }) {
   const {colors}=useDesignSystem();
@@ -15,4 +15,4 @@ export function SaveExpenseButton({ saving, saved, disabled, onPress, editing=fa
     </LinearGradient>
   </LiquidPressable>;
 }
-const styles=StyleSheet.create({gradient:{minHeight:56,alignItems:'center',justifyContent:'center',padding:8},row:{flexDirection:'row',alignItems:'center',gap:8}});
+const styles=StyleSheet.create({gradient:{minHeight:components.entry.field.minHeight,alignItems:'center',justifyContent:'center',padding:spacing.sm},row:{flexDirection:'row',alignItems:'center',gap:spacing.sm}});

@@ -4,10 +4,10 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { merchant,type MerchantSuggestion } from '../../../shared/merchant';
 import { addMerchant,getMerchants } from '../../repositories/merchantRepository';
 import { expenseRepository } from '../../repositories/expenseRepository';
-import { radii,spacing,useDesignSystem } from '../../theme';
+import { components,borderWidths,radii,spacing,useDesignSystem } from '../../theme';
 import { LiquidPressable,successFeedback } from '../../ui/motion';
 
-export function MerchantSelector({value,disabled,onSelect,onBusy}:{value:string;disabled:boolean;onSelect:(entry:MerchantSuggestion|null)=>void;onBusy:(busy:boolean)=>void}){
+export function MerchantSelector({sectionGap,value,disabled,onSelect,onBusy}:{sectionGap:number;value:string;disabled:boolean;onSelect:(entry:MerchantSuggestion|null)=>void;onBusy:(busy:boolean)=>void}){
   const {colors}=useDesignSystem();
   const [query,setQuery]=useState('');
   const [entries,setEntries]=useState<MerchantSuggestion[]>([]);
@@ -42,7 +42,7 @@ export function MerchantSelector({value,disabled,onSelect,onBusy}:{value:string;
     finally{lock.current=false;if(alive.current){setBusy(false);onBusy(false);}}
   }
   const blocked=disabled||busy;
-  return <View style={styles.content}>
+  return <View style={[styles.content,{gap:sectionGap}]}>
     <Text accessibilityRole="header" style={{color:colors.text,fontSize:22,fontWeight:'800'}}>Where did you spend?</Text>
     <View style={[styles.search,{borderColor:colors.border,backgroundColor:colors.surfaceGlassStrong}]}>
       <Ionicons name="search-outline" size={22} color={colors.mutedText}/>
@@ -68,10 +68,10 @@ export function MerchantSelector({value,disabled,onSelect,onBusy}:{value:string;
   </View>;
 }
 const styles=StyleSheet.create({
- content:{gap:spacing.sm},
- search:{borderWidth:1,borderRadius:radii.md,paddingHorizontal:spacing.sm,flexDirection:'row',alignItems:'center',gap:spacing.xs},
+ content:{flexGrow:1},
+ search:{borderWidth:borderWidths.hairline,borderRadius:radii.md,paddingHorizontal:spacing.sm,flexDirection:'row',alignItems:'center',gap:spacing.xs},
  clear:{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center'},
- row:{minHeight:56,borderWidth:1,borderRadius:radii.md,flexDirection:'row',alignItems:'center',gap:spacing.sm,padding:spacing.sm},
+ row:{minHeight:components.entry.field.minHeight,borderWidth:1,borderRadius:radii.md,flexDirection:'row',alignItems:'center',gap:spacing.sm,padding:spacing.sm},
  icon:{width:38,height:38,borderRadius:radii.sm,alignItems:'center',justifyContent:'center'},
  skip:{minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:spacing.xs},
 });
