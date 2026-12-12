@@ -1,3 +1,4 @@
+import type { FunctionReturnType } from 'convex/server';
 import { convexClient } from './client';
 import { expenseApi } from './expenseApi';
 import { expenseRepository } from '../repositories/expenseRepository';
@@ -26,7 +27,7 @@ async function synchronize(){
     }
     let cursor:string|null=null;
     while(active){
-      const page=await convexClient.query(expenseApi.snapshot,{paginationOpts:{cursor,numItems:50}});
+      const page:FunctionReturnType<typeof expenseApi.snapshot>=await convexClient.query(expenseApi.snapshot,{paginationOpts:{cursor,numItems:50}});
       if(await mergeCloudPage(page.page))expenseRepository.invalidate();
       if(page.isDone)break;
       if(page.continueCursor===cursor)throw new Error('Cloud cursor did not advance');
