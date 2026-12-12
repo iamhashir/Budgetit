@@ -34,6 +34,9 @@ export const components = {
     summary: { minHeight: accessibility.comfortableTouchTarget, amountSize: 30, labelSize: 12, editIconSize: 18 },
     category: { minHeight: 72, maxHeight: 104, heightRatio: 0.135, iconSize: 22, iconSurface: 32, labelSize: 13, headingSize: 16, checkSize: 16 },
     field: { minHeight: accessibility.comfortableTouchTarget, iconSize: 21, fontSize: 15 },
+    merchant: { headingSize:22,inputSize:16,iconSurface:38,recentLimit:6,searchLimit:40 },
+    note: { minHeight:76 },
+    action: { labelSize:17,disabledOpacity:0.5 },
     progress: { trackHeight: 3, labelSize: 12, minHeight: accessibility.minimumTouchTarget },
   },
   header: {

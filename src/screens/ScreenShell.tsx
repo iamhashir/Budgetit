@@ -2,6 +2,7 @@ import type { PropsWithChildren } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useKeyboardVisible } from '../hooks/useKeyboardVisible';
 import { LiquidPressable } from '../ui/motion';
 import { SafeAreaView,useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -25,7 +26,8 @@ export function ScreenShell({ title, children, compact = false, onBack, standalo
   const { colors } = useDesignSystem();
   const insets=useSafeAreaInsets();
   const navigation=components.navigation;
-  const bottomPadding=standalone?spacing.sm:!responsiveEntry?components.screen.bottomContentInset:
+  const keyboardVisible=useKeyboardVisible();
+  const bottomPadding=standalone||keyboardVisible?spacing.sm:!responsiveEntry?components.screen.bottomContentInset:
     navigation.root.topPadding+navigation.bar.height+Math.max(insets.bottom,navigation.root.minimumBottomInset)+spacing.md;
 
   return (

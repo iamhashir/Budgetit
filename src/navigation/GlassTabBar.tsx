@@ -20,11 +20,13 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { motion, palette, radii, typography } from '../theme/theme';
+import { components,motion, palette, radii, typography } from '../theme/theme';
 
 import { tapFeedback, useReducedMotion } from '../ui/motion';
 
-const BAR_PADDING = 6;
+import { useKeyboardVisible } from '../hooks/useKeyboardVisible';
+const navTokens=components.navigation;
+const BAR_PADDING = navTokens.bar.contentPadding;
 const DRAG_ACTIVE_OFFSET = motion.interaction.dragActivationOffset;
 const RAPID_TAP_GUARD_MS = motion.interaction.rapidTapGuardMs;
 
@@ -86,7 +88,7 @@ function NavTabButton({
       accessibilityRole="button"
       accessibilityState={isFocused ? { selected: true } : {}}
       accessibilityLabel={accessibilityLabel}
-      hitSlop={4}
+      hitSlop={navTokens.tab.hitSlop}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
       onPress={onPress}
@@ -131,7 +133,8 @@ export function GlassTabBar({ state, descriptors, navigation, insets }: BottomTa
   const lastAcceptedTapRef = useRef<{ index: number; at: number } | null>(null);
   const routeCount = state.routes.length;
   const maxIndex = Math.max(routeCount - 1, 0);
-  const bottomInset = Math.max(insets.bottom, 8);
+  const bottomInset = Math.max(insets.bottom, navTokens.root.minimumBottomInset);
+  const keyboardVisible=useKeyboardVisible();
 
   const itemWidth = useSharedValue(0);
   const activePosition = useSharedValue(state.index);
@@ -386,6 +389,7 @@ export function GlassTabBar({ state, descriptors, navigation, insets }: BottomTa
       }
     });
 
+  if(keyboardVisible)return null;
   return (
     <View
       pointerEvents="box-none"
@@ -533,24 +537,24 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    paddingHorizontal: 16,
-    paddingTop: 10,
+    paddingHorizontal: navTokens.root.horizontalInset,
+    paddingTop: navTokens.root.topPadding,
   },
   shadowWrap: {
-    borderRadius: 35,
+    borderRadius: navTokens.bar.radius,
     shadowOffset: { width: 0, height: 15 },
     shadowOpacity: 0.34,
     shadowRadius: 28,
     elevation: 18,
   },
   rim: {
-    height: 88,
-    borderRadius: 35,
-    padding: 1.5,
+    height: navTokens.bar.height,
+    borderRadius: navTokens.bar.radius,
+    padding: navTokens.bar.rimWidth,
   },
   innerClip: {
     flex: 1,
-    borderRadius: 33.5,
+    borderRadius: navTokens.bar.innerRadius,
     overflow: 'hidden',
   },
   topGlassLine: {
@@ -579,8 +583,8 @@ const styles = StyleSheet.create({
   },
   trail: {
     position: 'absolute',
-    top: 18,
-    height: 50,
+    top: navTokens.trail.top,
+    height: navTokens.trail.height,
     borderRadius: radii.pill,
     overflow: 'hidden',
   },
@@ -589,7 +593,7 @@ const styles = StyleSheet.create({
     left: BAR_PADDING,
     top: BAR_PADDING,
     bottom: BAR_PADDING,
-    borderRadius: 27,
+    borderRadius: navTokens.bubble.radius,
     shadowOffset: { width: 0, height: 7 },
     shadowOpacity: 0.44,
     shadowRadius: 15,
@@ -597,13 +601,13 @@ const styles = StyleSheet.create({
   },
   activeBubble: {
     flex: 1,
-    borderRadius: 27,
+    borderRadius: navTokens.bubble.radius,
     overflow: 'hidden',
   },
   bubbleRim: {
     ...StyleSheet.absoluteFill,
     borderWidth: 1,
-    borderRadius: 27,
+    borderRadius: navTokens.bubble.radius,
   },
   bubbleSpecular: {
     position: 'absolute',
@@ -650,8 +654,8 @@ const styles = StyleSheet.create({
   tabButton: {
     flex: 1,
     minWidth: 0,
-    minHeight: 72,
-    borderRadius: 27,
+    minHeight: navTokens.tab.minimumHeight,
+    borderRadius: navTokens.bubble.radius,
   },
   tabVisual: {
     flex: 1,
@@ -659,12 +663,12 @@ const styles = StyleSheet.create({
     minWidth: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
-    paddingHorizontal: 5,
+    gap: navTokens.tab.gap,
+    paddingHorizontal: navTokens.tab.horizontalPadding,
   },
   iconSlot: {
-    width: 33,
-    height: 33,
+    width: navTokens.tab.iconSlot,
+    height: navTokens.tab.iconSlot,
     alignItems: 'center',
     justifyContent: 'center',
   },

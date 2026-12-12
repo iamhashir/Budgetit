@@ -1,7 +1,7 @@
 import { useEffect,useRef,useState } from 'react';
 import { BackHandler,Keyboard,KeyboardAvoidingView,Platform,ScrollView,StyleSheet,Text,View,useWindowDimensions } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
-import Animated,{FadeInDown} from 'react-native-reanimated';
+import Animated,{FadeInDown,LinearTransition} from 'react-native-reanimated';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { components,motion,radii,spacing,borderWidths,useDesignSystem } from '../../theme';
 import { parseAmountCents,type Expense } from '../../database/schema';
@@ -22,7 +22,8 @@ import { useExpenseDraft } from '../../hooks/useExpenseDraft';
 import { LiquidPressable,LoadingSkeleton,successFeedback,useReducedMotion } from '../../ui/motion';
 
 import { resolveEntryLayout } from '../../theme/entryLayout';
-import { EntryProgress,type EntryStage as Stage } from './EntryProgress';
+import { EntryProgress } from './EntryProgress';
+import { canVisitEntryStage,furthestEntryStage,afterAmount,type EntryStage as Stage } from '../../services/entryProgress';
 export function ExpenseForm({initial,repeat=false,onSaved}:{initial?:Expense;repeat?:boolean;onSaved?:()=>void}){
   const {colors}=useDesignSystem();
   const {fontScale}=useWindowDimensions();
@@ -34,6 +35,7 @@ export function ExpenseForm({initial,repeat=false,onSaved}:{initial?:Expense;rep
   const {amount,category,date,note,title=''}=draft;
   const {categories,ready:categoriesReady,error:categoriesError,retry:retryCategories}=useCategories();
   const [stage,setStage]=useState<Stage>(initial?'category':'amount');
+  const [furthest,setFurthest]=useState<Stage>(initial?'category':'amount');
   const [categoryOpen,setCategoryOpen]=useState(false);
   const [categoryActive,setCategoryActive]=useState(false);
   const [merchantBusy,setMerchantBusy]=useState(false);
@@ -52,7 +54,8 @@ export function ExpenseForm({initial,repeat=false,onSaved}:{initial?:Expense;rep
   const amountCents=parseAmountCents(finishAmount(amount));
   const today=dateKey(new Date());
   const dateLabel=date===today?'Today':date===yesterdayKey()?'Yesterday':fromDateKey(date).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
-  function advance(next:Stage){Keyboard.dismiss();setError('');setStage(next);}
+  function advance(next:Stage){Keyboard.dismiss();setError('');setFurthest(old=>furthestEntryStage(old,next));setStage(next);}
+  function revisit(next:Stage){if(!disabled&&canVisitEntryStage(next,furthest,amountCents!==null))advance(next);}
   useEffect(()=>{scroll.current?.scrollTo({y:0,animated:false});},[stage]);
   useEffect(()=>{
     if(!focused||stage==='amount')return;
@@ -64,7 +67,7 @@ export function ExpenseForm({initial,repeat=false,onSaved}:{initial?:Expense;rep
   },[focused,stage,disabled]);
   function continueAmount(){
     if(disabled||lock.current||amountCents===null)return;
-    change({amount:finishAmount(amount)});advance('merchant');
+    change({amount:finishAmount(amount)});advance(afterAmount(furthest));
   }
   function chooseMerchant(entry:MerchantSuggestion|null){
     if(lock.current)return;
@@ -88,39 +91,40 @@ export function ExpenseForm({initial,repeat=false,onSaved}:{initial?:Expense;rep
       await expenseRepository.add(input,!initial);
       if(repeat){successFeedback();onSaved?.();return;}
       setSaved(true);successFeedback();
-      timer.current=setTimeout(()=>{resetAfterSave();setStage('amount');setSaved(false);lock.current=false;timer.current=null;},1000);
+      timer.current=setTimeout(()=>{resetAfterSave();setFurthest('amount');setStage('amount');setSaved(false);lock.current=false;timer.current=null;},motion.entry.savedMs);
     }catch{setError('Unable to save expense. Please try again.');lock.current=false;}
     finally{setSaving(false);}
   }
-  const summary=(label:string,value:string,icon:'calculator-outline'|'storefront-outline',next:Stage,large=false)=><LiquidPressable profile="subtle" highlightRadius={radii.md} disabled={disabled} accessibilityRole="button" accessibilityLabel={'Edit '+label+', '+value} onPress={()=>advance(next)} style={styles.summary}>
-    <Ionicons name={icon} size={components.entry.field.iconSize} color={colors.primary}/>
-    <View style={styles.summaryText}><Text style={{color:colors.mutedText,fontSize:components.entry.summary.labelSize,fontWeight:'600'}}>{label}</Text><Text style={{color:colors.text,fontSize:large?components.entry.summary.amountSize:components.entry.field.fontSize,fontWeight:'800',fontVariant:large?['tabular-nums']:undefined}}>{value}</Text></View>
+  const summary=(label:string,value:string,icon:'calculator-outline'|'storefront-outline',next:Stage,large=false)=><LiquidPressable profile="subtle" highlightRadius={radii.md} disabled={disabled} accessibilityRole="button" accessibilityLabel={'Edit '+label+', '+value} onPress={()=>revisit(next)} style={[styles.summary,large&&styles.totalSummary]}>
+    {!large&&<Ionicons name={icon} size={components.entry.field.iconSize} color={colors.primary}/>}
+    <View style={[styles.summaryText,large&&styles.totalText]}><Text style={{color:colors.mutedText,fontSize:components.entry.summary.labelSize,fontWeight:'600'}}>{label}</Text><Text style={{color:colors.text,fontSize:large?components.entry.summary.amountSize:components.entry.field.fontSize,fontWeight:'800',fontVariant:large?['tabular-nums']:undefined}}>{value}</Text></View>
     <Ionicons name="pencil-outline" size={components.entry.summary.editIconSize} color={colors.mutedText}/>
   </LiquidPressable>;
   if(!ready)return <LoadingSkeleton kind="list"/>;
   return <>
     <KeyboardAvoidingView style={[styles.flex,styles.workspace]} behavior={Platform.OS==='ios'?'padding':undefined}>
-      <EntryProgress stage={stage} disabled={disabled} onChange={advance}/>
+      <EntryProgress stage={stage} furthest={furthest} amountValid={amountCents!==null} categoryValid={Boolean(selected)} disabled={disabled} onChange={revisit}/>
       <ScrollView ref={scroll} style={styles.flex} onLayout={event=>{const {width,height}=event.nativeEvent.layout;setViewport(old=>old.width===width&&old.height===height?old:{width,height});}} contentContainerStyle={[styles.content,{gap:layout.gap,paddingVertical:layout.gap}]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        {stage!=='amount'&&<View style={[styles.receipt,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>
+        {stage!=='amount'&&<Animated.View layout={reduced?undefined:LinearTransition.duration(motion.entry.layoutMs)} style={[styles.receipt,{borderColor:colors.border}]}>
           {summary('Amount',amountCents===null?'AED 0.00':formatAED(amountCents),'calculator-outline','amount',true)}
           {stage==='category'&&<><View style={[styles.rule,{backgroundColor:colors.border}]}/>{summary('Merchant',title||'Not specified','storefront-outline','merchant')}</>}
-        </View>}
-        <Animated.View key={stage} entering={reduced?undefined:FadeInDown.duration(motion.entry.revealMs)} style={[styles.stage,{gap:layout.gap},stage==='category'&&styles.distribute]}>
+        </Animated.View>}
+        <Animated.View key={stage} entering={reduced?undefined:FadeInDown.duration(motion.entry.revealMs)} layout={reduced?undefined:LinearTransition.duration(motion.entry.layoutMs)} style={[styles.stage,{gap:layout.gap},stage==='category'&&styles.distribute]}>
           {stage==='amount'?<AmountEntry layout={layout} value={amount} disabled={disabled} onKey={key=>{if(!lock.current&&!disabled)change(current=>({amount:nextAmount(current.amount,key)}));}}/>:
-          stage==='merchant'?<MerchantSelector sectionGap={layout.gap} value={title} disabled={disabled&&!merchantBusy} onBusy={setMerchantBusy} onSelect={chooseMerchant}/>:
+          stage==='merchant'?<MerchantSelector sectionGap={layout.gap} value={title} disabled={!ready||saving||saved||categoryActive||dateActive} onBusy={setMerchantBusy} onSelect={chooseMerchant}/>:
           <>
             {categoriesError?<LiquidPressable profile="subtle" accessibilityRole="button" onPress={retryCategories} style={styles.dateRow}><Text style={{color:colors.danger}}>Unable to load categories · Retry</Text></LiquidPressable>:null}
             <CategorySelector layout={layout} value={selected} categories={categories} disabled={disabled||!categoriesReady} onManage={()=>{Keyboard.dismiss();setCategoryActive(true);setCategoryOpen(true);}} onChange={category=>{if(!lock.current)change({category});}}/>
-            <View style={{gap:layout.columnGap}}>
-            <LiquidPressable profile="subtle" highlightRadius={radii.md} disabled={disabled} accessibilityRole="button" accessibilityLabel={'Date, '+dateLabel} onPress={()=>{Keyboard.dismiss();setDateActive(true);setDateOpen(true);}} style={[styles.dateRow,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>
+            <Animated.View layout={reduced?undefined:LinearTransition.duration(motion.entry.layoutMs)} style={[styles.details,{borderColor:colors.border}]}>
+            <LiquidPressable profile="subtle" highlightRadius={radii.md} disabled={disabled} accessibilityRole="button" accessibilityLabel={'Date, '+dateLabel} onPress={()=>{Keyboard.dismiss();setDateActive(true);setDateOpen(true);}} style={styles.dateRow}>
               <Ionicons name="calendar-outline" size={21} color={colors.primary}/>
               <Text style={{flex:1,color:colors.text,fontSize:components.entry.field.fontSize,fontWeight:'700'}}>{dateLabel}</Text>
               <Text style={{color:colors.mutedText,fontSize:13}}>{fromDateKey(date).toLocaleDateString(undefined,{day:'numeric',month:'short'})}</Text>
               <Ionicons name="chevron-forward" size={19} color={colors.mutedText}/>
             </LiquidPressable>
-            <ExpenseNote value={note} disabled={disabled} onChange={note=>{if(!lock.current)change({note});}}/>
-            </View>
+            <View style={[styles.rule,{backgroundColor:colors.border}]}/>
+            <ExpenseNote embedded value={note} disabled={disabled} onChange={note=>{if(!lock.current)change({note});}}/>
+            </Animated.View>
           </>}
         </Animated.View>
       </ScrollView>
@@ -141,10 +145,13 @@ const styles=StyleSheet.create({
  content:{flexGrow:1},
  stage:{flexGrow:1},
  distribute:{justifyContent:'space-between'},
- receipt:{borderWidth:borderWidths.hairline,borderRadius:radii.lg,paddingHorizontal:spacing.md},
+ receipt:{borderBottomWidth:borderWidths.hairline,paddingBottom:spacing.sm,paddingHorizontal:spacing.sm},
  rule:{height:borderWidths.hairline},
  summary:{minHeight:components.entry.summary.minHeight,paddingVertical:spacing.sm,flexDirection:'row',alignItems:'center',gap:spacing.md},
  summaryText:{flex:1,minWidth:0,gap:spacing.xxs},
- dateRow:{minHeight:components.entry.field.minHeight,borderWidth:borderWidths.hairline,borderRadius:radii.md,paddingHorizontal:spacing.md,flexDirection:'row',alignItems:'center',gap:spacing.sm},
+ totalSummary:{justifyContent:'center'},
+ totalText:{alignItems:'center',paddingLeft:components.entry.summary.editIconSize+spacing.md},
+ details:{borderTopWidth:borderWidths.hairline,borderBottomWidth:borderWidths.hairline},
+ dateRow:{minHeight:components.entry.field.minHeight,paddingHorizontal:spacing.md,flexDirection:'row',alignItems:'center',gap:spacing.sm},
  footer:{gap:spacing.sm,paddingTop:spacing.sm},
 });

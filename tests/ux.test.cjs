@@ -64,3 +64,14 @@ test('responsive entry uses measured viewport with bounded key sizes and adaptiv
  assert.deepEqual(resolveEntryLayout(0,0),resolveEntryLayout(320,420));
  assert.ok(resolveEntryLayout(1000,800).columns<=4);
 });
+
+const {canVisitEntryStage,furthestEntryStage,afterAmount}=load(path.resolve(__dirname,'../src/services/entryProgress.ts'));
+test('progress navigation preserves completed stages, including skipped merchant',()=>{
+ assert.equal(afterAmount('amount'),'merchant');
+ assert.equal(afterAmount('category'),'category');
+ assert.equal(furthestEntryStage('category','amount'),'category');
+ assert.equal(canVisitEntryStage('category','category',true),true);
+ assert.equal(canVisitEntryStage('category','category',false),false);
+ assert.equal(canVisitEntryStage('category','merchant',true),false);
+ assert.equal(canVisitEntryStage('amount','category',false),true);
+});
