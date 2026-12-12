@@ -5,13 +5,14 @@ import { successFeedback } from '../ui/motion';
 
 export function useExpenseActions() {
   const [detail,setDetail]=useState<Expense|null>(null);
+  const [confirmDelete,setConfirmDelete]=useState(false);
   const [visible,setVisible]=useState(false);
   const [undo,setUndo]=useState<Expense|null>(null);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   const lock=useRef(false);
   const afterClose=useRef<(()=>void)|null>(null);
-  function open(expense:Expense){if(lock.current||afterClose.current)return;setError('');setDetail(expense);setVisible(true);}
+  function open(expense:Expense,confirm=false){if(lock.current||afterClose.current)return;setError('');setConfirmDelete(confirm);setDetail(expense);setVisible(true);}
   function close(){if(!lock.current)setVisible(false);}
   function edit(navigate:(id:string)=>void){
     if(!detail||lock.current||afterClose.current)return;
@@ -37,5 +38,5 @@ export function useExpenseActions() {
     catch{setError('Unable to restore expense. Try again.');}
     finally{lock.current=false;setBusy(false);}
   }
-  return {detail,visible,undo,busy,error,open,close,edit,closed,remove,restore};
+  return {detail,confirmDelete,visible,undo,busy,error,open,close,edit,closed,remove,restore};
 }

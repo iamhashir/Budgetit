@@ -11,9 +11,9 @@ import { fromDateKey } from '../expense/dates';
 import { ExpenseSheet } from '../expense/ExpenseSheet';
 import { formatAED } from '../../services/spending';
 
-export function ExpenseDetails({ expense, visible, close, onClosed, edit, remove, busy, error }: { expense: Expense | null; visible: boolean; close: () => void; onClosed: () => void; edit: () => void; remove: () => void; busy: boolean; error: string }) {
+export function ExpenseDetails({ expense, visible, close, onClosed, edit, remove, busy, error, confirmDelete=false }: { expense: Expense | null; visible: boolean; close: () => void; onClosed: () => void; edit: () => void; remove: () => void; busy: boolean; error: string; confirmDelete?:boolean }) {
   const [confirm,setConfirm]=useState(false);
-  useEffect(()=>{if(visible)setConfirm(false);},[visible,expense?.id]);
+  useEffect(()=>{if(visible)setConfirm(confirmDelete);},[visible,expense?.id,confirmDelete]);
   const {colors,mode}=useDesignSystem();
   const tint=expense ? expenseCategoryColors[mode][expense.category] : colors.primary;
   return <ExpenseSheet visible={visible && expense!==null} title={expense?.category ?? 'Category'} close={close} onClosed={onClosed} dismissEnabled={!busy}>

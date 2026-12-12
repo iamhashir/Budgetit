@@ -36,3 +36,21 @@ test('keypad edits are pure and normalize unfinished decimal on close',()=>{
  assert.equal(finishAmount(''),'');
  assert.equal(nextAmount('12.34','5'),'12.34');
 });
+
+const {calendarRows,dayTotals,spendingIntensity,periodForDate}=load(path.resolve(__dirname,'../src/services/calendar.ts'));
+const {filterTransactions}=load(path.resolve(__dirname,'../src/services/transactions.ts'));
+test('calendar rows start Monday and handle leap days',()=>{
+ const rows=calendarRows({year:2024,month:2});
+ assert.deepEqual(rows[0].slice(0,4),[null,null,null,'2024-02-01']);
+ assert.equal(rows.flat().filter(Boolean).length,29);
+ assert.ok(rows.flat().includes('2024-02-29'));
+ assert.deepEqual(periodForDate('2026-12-13'),{year:2026,month:12});
+});
+test('daily totals use integer fils and date filters compose',()=>{
+ const expenses=[{id:'a',date:'2026-12-01',createdAt:'a',amountCents:2550,category:'Food',note:''},{id:'b',date:'2026-12-01',createdAt:'b',amountCents:100,category:'Food',note:''},{id:'c',date:'2026-12-02',createdAt:'c',amountCents:900,category:'Transport',note:''}];
+ assert.deepEqual(dayTotals(expenses).get('2026-12-01'),{total:2650,count:2});
+ assert.deepEqual(filterTransactions(expenses,'','Food','newest','2026-12-02'),[]);
+ assert.equal(filterTransactions(expenses,'',null,'newest','2026-12-01').length,2);
+ assert.equal(spendingIntensity(0,2650),0);
+ assert.ok(spendingIntensity(900,2650)<spendingIntensity(2650,2650));
+});

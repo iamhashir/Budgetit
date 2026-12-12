@@ -13,6 +13,8 @@ import { ExpenseRow, expenseDateLabel } from '../components/home/ExpenseRow';
 import { ExpenseDetails } from '../components/home/ExpenseDetails';
 import { UndoBanner } from '../components/transactions/UndoBanner';
 import { useMonthlySpending } from '../hooks/useMonthlySpending';
+import { useExpenseMenu } from '../hooks/useExpenseMenu';
+import { ExpenseContextMenu } from '../components/home/ExpenseContextMenu';
 import { useExpenseActions } from '../hooks/useExpenseActions';
 import { filterTransactions,groupTransactions,type TransactionSort } from '../services/transactions';
 import { formatAED } from '../services/spending';
@@ -23,16 +25,18 @@ export function TransactionsScreen({navigation,route}:NativeStackScreenProps<Roo
   const {colors,mode}=useDesignSystem();
   const [period,setPeriod]=useState(route.params.period);
   const [category,setCategory]=useState<Category|null>(route.params.category);
+  const [day,setDay]=useState<string|null>(route.params.day??null);
   const [query,setQuery]=useState('');
   const deferred=useDeferredValue(query);
   const [sort,setSort]=useState<TransactionSort>('newest');
   const {expenses,loading,error,refreshing,refresh}=useMonthlySpending(period);
   const actions=useExpenseActions();
+  const menu=useExpenseMenu((expense,action)=>{if(action==='details'||action==='delete')actions.open(expense,action==='delete');else navigation.navigate('EditExpense',{id:expense.id,repeat:action==='repeat'});});
   const activeRow=useRef<SwipeableMethods|null>(null);
   function closeRow(){activeRow.current?.close();activeRow.current=null;}
   function rowOpened(row:SwipeableMethods){if(activeRow.current!==row)activeRow.current?.close();activeRow.current=row;}
   function rowClosed(row:SwipeableMethods){if(activeRow.current===row)activeRow.current=null;}
-  const filtered=useMemo(()=>filterTransactions(expenses,deferred,category,sort),[expenses,deferred,category,sort]);
+  const filtered=useMemo(()=>filterTransactions(expenses,deferred,category,sort,day),[expenses,deferred,category,sort,day]);
   const sections=useMemo(()=>groupTransactions(filtered,sort),[filtered,sort]);
   const total=filtered.reduce((sum,e)=>sum+e.amountCents,0);
   return <ScreenShell title="Transactions" compact standalone onBack={()=>navigation.goBack()}>
@@ -46,7 +50,8 @@ export function TransactionsScreen({navigation,route}:NativeStackScreenProps<Roo
     </View>
     <SectionList sections={sections} keyExtractor={item=>item.id} stickySectionHeadersEnabled={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} style={styles.flex} contentContainerStyle={styles.list} onScrollBeginDrag={closeRow} refreshing={refreshing} onRefresh={refresh}
       ListHeaderComponent={<View style={styles.controls}>
-      <MonthSelector period={period} onChange={next=>{closeRow();setPeriod(next);}}/>
+      <MonthSelector period={period} onChange={next=>{closeRow();setPeriod(next);setDay(null);}} onDay={(next,date)=>{closeRow();setPeriod(next);setDay(date);setCategory(null);setQuery('');}}/>
+      {day&&<LiquidPressable profile="capsule" highlightRadius={radii.pill} accessibilityRole="button" accessibilityLabel="Clear day filter" onPress={()=>{closeRow();setDay(null);}} style={[styles.dayFilter,{backgroundColor:colors.primarySoft}]}><Text style={{color:colors.text,fontWeight:'700'}}>{expenseDateLabel(day)}</Text><SymbolView name={{ios:'xmark',android:'close',web:'close'}} size={18} tintColor={colors.primary}/></LiquidPressable>}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.chips}>
         {[null,...CATEGORIES].map(c=>{const active=category===c;const tint=c?expenseCategoryColors[mode][c]:colors.primary;return <LiquidPressable key={c??'all'} profile="capsule" highlightRadius={radii.pill} accessibilityRole="button" accessibilityState={{selected:active}} onPress={()=>{closeRow();setCategory(c);}} style={[styles.chip,{backgroundColor:active?colors.primarySoft:colors.surfaceGlass,borderColor:active?tint:colors.border}]}>{c&&<View style={[styles.dot,{backgroundColor:tint}]}/>}<Text style={{color:colors.text,fontWeight:active?'800':'600'}}>{c??'All'}</Text></LiquidPressable>;})}
       </ScrollView>
@@ -57,15 +62,17 @@ export function TransactionsScreen({navigation,route}:NativeStackScreenProps<Roo
       </View>
       </View>}
       renderSectionHeader={({section})=><Text accessibilityRole="header" style={[styles.heading,{color:colors.mutedText}]}>{sort==='highest'?section.title:expenseDateLabel(section.title)}</Text>}
-      renderItem={({item})=><View style={{marginBottom:spacing.sm}}><LiquidSwipeRow onOpen={rowOpened} onClose={rowClosed} onEdit={()=>{closeRow();if(!refreshing)navigation.navigate('EditExpense',{id:item.id});}}><ExpenseRow expense={item} disabled={refreshing} onPress={()=>{closeRow();actions.open(item);}}/></LiquidSwipeRow></View>}
+      renderItem={({item})=><View style={{marginBottom:spacing.sm}}><LiquidSwipeRow onOpen={rowOpened} onClose={rowClosed} onEdit={()=>{closeRow();if(!refreshing)navigation.navigate('EditExpense',{id:item.id});}}><ExpenseRow expense={item} disabled={refreshing||actions.busy} onMenu={()=>{closeRow();menu.open(item);}} onPress={()=>{closeRow();actions.open(item);}}/></LiquidSwipeRow></View>}
       ListEmptyComponent={loading?<LoadingSkeleton kind="list"/>:error?<LiquidPressable profile="capsule" accessibilityRole="button" onPress={refresh} style={styles.empty}><Text style={{color:colors.text}}>Unable to load expenses. Try again</Text></LiquidPressable>:<View style={styles.empty}><Text style={{color:colors.mutedText}}>No matching expenses</Text></View>}/>
     {actions.undo&&<UndoBanner busy={actions.busy} error={actions.visible?'':actions.error} restore={()=>void actions.restore()}/>}
     </KeyboardAvoidingView>
-    <ExpenseDetails expense={actions.detail} visible={actions.visible} close={actions.close} onClosed={actions.closed} edit={()=>actions.edit(id=>navigation.navigate('EditExpense',{id}))} remove={()=>void actions.remove()} busy={actions.busy} error={actions.error}/>
+    <ExpenseContextMenu expense={menu.expense} visible={menu.visible} close={menu.close} onClosed={menu.closed} choose={menu.choose}/>
+    <ExpenseDetails confirmDelete={actions.confirmDelete} expense={actions.detail} visible={actions.visible} close={actions.close} onClosed={actions.closed} edit={()=>actions.edit(id=>navigation.navigate('EditExpense',{id}))} remove={()=>void actions.remove()} busy={actions.busy} error={actions.error}/>
   </ScreenShell>;
 }
 const styles=StyleSheet.create({
   flex:{flex:1},
+  dayFilter:{minHeight:44,borderRadius:radii.pill,paddingHorizontal:spacing.md,alignSelf:'flex-start',flexDirection:'row',alignItems:'center',gap:spacing.sm},
   controls:{gap:spacing.sm,paddingBottom:spacing.sm},
   search:{flexDirection:'row',alignItems:'center',gap:spacing.sm,borderWidth:1,borderRadius:radii.md,paddingHorizontal:spacing.md,minHeight:48},
   input:{flex:1,fontSize:16,minHeight:48,paddingVertical:spacing.sm},

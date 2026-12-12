@@ -16,7 +16,7 @@ import { useExpenseDraft } from '../../hooks/useExpenseDraft';
 import { recentAmounts } from '../../services/expenseDraft';
 import { LiquidPressable, LoadingSkeleton, successFeedback, tapFeedback } from '../../ui/motion';
 
-export function ExpenseForm({ initial, onSaved }: { initial?: Expense; onSaved?: () => void }) {
+export function ExpenseForm({ initial, repeat=false, onSaved }: { initial?: Expense; repeat?:boolean; onSaved?: () => void }) {
   const {colors}=useDesignSystem();
   const insets=useSafeAreaInsets();
   const {draft,ready,warning,change,resetAfterSave}=useExpenseDraft(initial);
@@ -49,13 +49,14 @@ export function ExpenseForm({ initial, onSaved }: { initial?: Expense; onSaved?:
     lock.current=true;setSaving(true);setError('');Keyboard.dismiss();
     try{
       const input={amountCents,currency:'AED' as const,category,date,note:note.trim()};
-      if(initial){
+      if(initial&&!repeat){
         if(!await expenseRepository.update(initial.id,input)) throw new Error('Missing expense');
         successFeedback();
         onSaved?.();
         return;
       }
-      await expenseRepository.add(input,true);
+      await expenseRepository.add(input,!initial);
+      if(repeat){successFeedback();onSaved?.();return;}
       resetAfterSave();setSaved(true);successFeedback();
       timer.current=setTimeout(()=>{setSaved(false);lock.current=false;timer.current=null;},1000);
     }catch{setError('Unable to save expense. Please try again.');lock.current=false;}
@@ -79,7 +80,7 @@ export function ExpenseForm({ initial, onSaved }: { initial?: Expense; onSaved?:
       <View style={[styles.footer,{paddingBottom:initial ? 0 : Math.max(0,insets.bottom-8)}]}>
         {warning&&!initial?<Text accessibilityRole="alert" style={{color:colors.mutedText,fontSize:13}}>Draft recovery unavailable. You can still save your expense.</Text>:null}
         {error?<Text accessibilityRole="alert" style={{color:colors.secondary,fontWeight:'600',fontSize:14}}>{error}</Text>:null}
-        <SaveExpenseButton editing={Boolean(initial)} saving={saving} saved={saved} disabled={disabled} onPress={save}/>
+        <SaveExpenseButton editing={Boolean(initial&&!repeat)} saving={saving} saved={saved} disabled={disabled} onPress={save}/>
       </View>
     </KeyboardAvoidingView>
     <NumericKeypad visible={amountEditor.visible} value={amountEditor.value} close={amountEditor.close} onClosed={amountEditor.closed} recent={initial?[]:recent} onPreset={amountEditor.preset} onChange={amountEditor.key}/>
