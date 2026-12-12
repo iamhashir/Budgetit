@@ -34,7 +34,7 @@ test('canonical operation fingerprint input distinguishes changed payload and ba
  assert.notEqual(canonicalChange(create),canonicalChange({...create,change:{...create.change,data:{...data,note:'Other'}}}));
 });
 
-// Exercise the real handler bodies against a small in-memory DB/auth adapter.
+// Exercise the real handler bodies against a small in-memory DB adapter.
 // This is not a deployed Convex runtime or a test of transaction atomicity.
 const handlers=load(path.resolve(__dirname,'../convex/expenseSync.ts'),{'./model':{query:x=>x,mutation:x=>x}});
 function memoryDb(){

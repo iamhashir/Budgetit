@@ -3,6 +3,7 @@ import { randomUUID } from 'expo-crypto';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { getDatabase } from '../database/client';
 import { validateExpense, type Expense, type ExpenseInput } from '../database/schema';
+import { serializeWrite } from '../database/writeQueue';
 import { enqueueCloudChange } from './cloudOutbox';
 
 const columns = 'id, amount_cents AS amountCents, currency, category, expense_date AS date, note, created_at AS createdAt, updated_at AS updatedAt';
@@ -22,7 +23,7 @@ async function insert(db:SQLiteDatabase,expense:Expense){
 async function write<T>(operation:(tx:SQLiteDatabase)=>Promise<T>):Promise<T>{
   const db=await getDatabase();
   let result:{value:T}|undefined;
-  await db.withExclusiveTransactionAsync(async tx=>{result={value:await operation(tx)};});
+  await serializeWrite(()=>db.withExclusiveTransactionAsync(async tx=>{result={value:await operation(tx)};}));
   if(!result)throw new Error('Expense transaction incomplete');
   notifyChanged();
   return result.value;

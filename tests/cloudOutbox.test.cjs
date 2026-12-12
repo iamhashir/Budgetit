@@ -1,0 +1,92 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const {DatabaseSync}=require('node:sqlite');
+const {randomUUID}=require('node:crypto');
+const {load}=require('./loadTypeScript.cjs');
+const source=file=>path.resolve(__dirname,'..',file);
+const {CREATE_EXPENSES_SQL}=load(source('src/database/schema.ts'));
+const {CREATE_SYNC_SQL}=load(source('src/database/syncSchema.ts'));
+const {serializeWrite}=load(source('src/database/writeQueue.ts'));
+const data={amountCents:1250,currency:'AED',category:'Food',date:'2026-12-12',note:'Test'};
+const time='2026-12-12T00:00:00.000Z';
+function setup(enabled=true){
+  const sql=new DatabaseSync(':memory:');
+  sql.exec(CREATE_EXPENSES_SQL);
+  if(enabled)sql.exec(CREATE_SYNC_SQL);
+  sql.exec('CREATE TABLE expense_draft(id INTEGER PRIMARY KEY); INSERT INTO expense_draft VALUES(1);');
+  const db={
+    async runAsync(q,...args){return sql.prepare(q).run(...args);},
+    async getFirstAsync(q,...args){return sql.prepare(q).get(...args)??null;},
+    async getAllAsync(q,...args){return sql.prepare(q).all(...args);},
+    async withExclusiveTransactionAsync(fn){
+      sql.exec('BEGIN IMMEDIATE');
+      try{await fn(db);sql.exec('COMMIT');}catch(e){sql.exec('ROLLBACK');throw e;}
+    },
+  };
+  const config={cloudDemoEnabled:enabled};
+  const outbox=load(source('src/repositories/cloudOutbox.ts'),{
+    'expo-crypto':{randomUUID},'../database/client':{getDatabase:async()=>db},
+    '../convex/config':config,'../database/writeQueue':{serializeWrite},
+  });
+  const repo=load(source('src/repositories/expenseRepository.ts'),{
+    'expo-crypto':{randomUUID},'../database/client':{getDatabase:async()=>db},
+    './draftRepository':{enqueueDraft:fn=>fn()},'./cloudOutbox':outbox,
+    '../database/writeQueue':{serializeWrite},
+  }).expenseRepository;
+  return {db,sql,outbox,repo};
+}
+test('offline mutations persist ordered operations, deletion and undo; remote records do not echo',async()=>{
+  const {sql,repo,outbox}=setup();
+  try{
+    const expense=await repo.add(data,true);
+    assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM expense_draft').get().n,0);
+    assert.equal(await repo.update(expense.id,{...data,amountCents:2500}),true);
+    const edited=await repo.getById(expense.id);
+    assert.equal(await repo.delete(expense.id),true);
+    await repo.restore(edited);
+    for(let version=0;version<4;version++){
+      const op=await outbox.nextCloudOperation();
+      assert.equal(op.expectedVersion,version);
+      assert.equal(op.change.kind,version===2?'delete':'put');
+      await outbox.acknowledgeCloudOperation(op,version+1);
+    }
+    assert.equal(await outbox.nextCloudOperation(),null);
+    const record={id:expense.id,version:5,createdAt:time,updatedAt:time,data:{...data,amountCents:3500}};
+    assert.equal(await outbox.mergeCloudPage([record]),true);
+    assert.equal((await repo.getById(expense.id)).amountCents,3500);
+    assert.equal(await outbox.mergeCloudPage([{...record,version:4}]),false);
+    assert.equal(await outbox.mergeCloudPage([{...record,version:6,data:null}]),true);
+    assert.equal(await repo.getById(expense.id),null);
+    assert.equal(await outbox.nextCloudOperation(),null);
+  }finally{sql.close();}
+});
+test('conflicted record retains pending edit and does not block other expenses',async()=>{
+  const {sql,repo,outbox}=setup();
+  try{
+    const a=await repo.add(data);
+    await repo.update(a.id,{...data,amountCents:2200});
+    const b=await repo.add(data);
+    const op=await outbox.nextCloudOperation();
+    assert.equal(op.id,a.id);
+    await outbox.markCloudConflict(op);
+    assert.equal((await outbox.nextCloudOperation()).id,b.id);
+    assert.equal(await outbox.mergeCloudPage([{id:a.id,version:10,createdAt:time,updatedAt:time,data:{...data,amountCents:1}}]),false);
+    assert.equal((await repo.getById(a.id)).amountCents,2200);
+    assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM cloud_outbox').get().n,3);
+  }finally{sql.close();}
+});
+test('queue failure rolls back expense and draft; local-only mode needs no queue tables',async()=>{
+  const cloud=setup();
+  try{
+    cloud.sql.exec('DROP TABLE cloud_outbox');
+    await assert.rejects(cloud.repo.add(data,true));
+    assert.equal((await cloud.repo.getAll()).length,0);
+    assert.equal(cloud.sql.prepare('SELECT COUNT(*) AS n FROM expense_draft').get().n,1);
+  }finally{cloud.sql.close();}
+  const local=setup(false);
+  try{
+    await local.repo.add(data,true);
+    assert.equal((await local.repo.getAll()).length,1);
+  }finally{local.sql.close();}
+});

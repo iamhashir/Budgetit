@@ -35,7 +35,7 @@ export const listByDate=query({
     return {...page,page:page.page.map(record)};
   },
 });
-// Full demo workspace snapshot, including content-free tombstones, for future reconciliation.
+// Full demo workspace snapshot, including content-free tombstones, for reconciliation.
 // This is a paginated snapshot, not an incremental change feed.
 export const snapshot=query({
   args:{paginationOpts:paginationOptsValidator},
@@ -82,7 +82,7 @@ export const apply=mutation({
   },
 });
 
- // A small reactive invalidation signal avoids subscribing to an unbounded expense list.
+// A small reactive invalidation signal avoids subscribing to an unbounded expense list.
 export const revision=query({
   args:{},
   handler:async(ctx)=>{

@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { randomUUID } from 'expo-crypto';
+import { serializeWrite } from '../database/writeQueue';
 import { getDatabase } from '../database/client';
 import { cloudDemoEnabled } from '../convex/config';
 import { validateExpenseChange,type ExpenseChange,type CloudExpenseRecord } from '../../shared/cloudExpense';
@@ -33,14 +34,14 @@ async function rememberVersion(db:SQLiteDatabase,id:string,version:number){
 export async function acknowledgeCloudOperation(operation:ExpenseChange,version:number){
   if(version!==operation.expectedVersion+1)throw new Error('Invalid cloud acknowledgement');
   const db=await getDatabase();
-  await db.withExclusiveTransactionAsync(async tx=>{
+  await serializeWrite(()=>db.withExclusiveTransactionAsync(async tx=>{
     await rememberVersion(tx,operation.id,version);
     await tx.runAsync('DELETE FROM cloud_outbox WHERE operation_id=?',operation.operationId);
-  });
+  }));
 }
 export async function markCloudConflict(operation:ExpenseChange){
   const db=await getDatabase();
-  await db.runAsync('UPDATE cloud_outbox SET conflicted=1 WHERE operation_id=?',operation.operationId);
+  await serializeWrite(()=>db.runAsync('UPDATE cloud_outbox SET conflicted=1 WHERE operation_id=?',operation.operationId));
 }
 
 // Import records individually. Absence from a page is never treated as deletion.
@@ -48,7 +49,7 @@ export async function markCloudConflict(operation:ExpenseChange){
 export async function mergeCloudPage(records:readonly CloudExpenseRecord[]):Promise<boolean>{
   const db=await getDatabase();
   let changed=false;
-  await db.withExclusiveTransactionAsync(async tx=>{
+  await serializeWrite(()=>db.withExclusiveTransactionAsync(async tx=>{
     for(const record of records){
       const pending=await tx.getFirstAsync('SELECT 1 FROM cloud_outbox WHERE expense_id=? LIMIT 1',record.id);
       if(pending)continue;
@@ -64,6 +65,6 @@ export async function mergeCloudPage(records:readonly CloudExpenseRecord[]):Prom
       await rememberVersion(tx,record.id,record.version);
       changed=true;
     }
-  });
+  }));
   return changed;
 }
