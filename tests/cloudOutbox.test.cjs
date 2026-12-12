@@ -91,9 +91,9 @@ test('queue failure rolls back expense and draft; local-only mode needs no queue
   }finally{local.sql.close();}
 });
 
-test('first cloud startup completes only after the final persisted page, including an empty snapshot',async()=>{
+test('first cloud startup completes only after the final persisted page, including an empty snapshot',{timeout:5000},async()=>{
  for(const pages of [[{page:[],isDone:true,continueCursor:''}],[{page:[],isDone:false,continueCursor:'next'},{page:[],isDone:true,continueCursor:''}]]){
-  const {db,sql,outbox,repo}=setup();
+  const {db,sql,outbox}=setup();
   let pulled=0,merged=0,releaseSecond,secondRequested;
   const second=new Promise(resolve=>{releaseSecond=resolve;});
   const waiting=new Promise(resolve=>{secondRequested=resolve;});
