@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { Expense } from '../../database/schema';
+import { expenseTitle,type Expense } from '../../database/schema';
 import { radii, spacing, useDesignSystem } from '../../theme';
 import { categoryColor } from '../../theme/tokens/expense';
 import { categoryIcon } from '../expense/categoryIcons';
@@ -16,12 +16,12 @@ export function ExpenseRow({ expense, onPress, onMenu, disabled=false }: { expen
   const tint=categoryColor(mode,expense.category);
   const date=expenseDateLabel(expense.date);
   function menu(){if(!disabled&&onMenu){tapFeedback();onMenu();}}
-  return <View style={[styles.row,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}><LiquidPressable containerStyle={styles.main} profile="subtle" highlightRadius={radii.md} accessibilityRole="button" disabled={disabled} accessibilityState={{disabled}} accessibilityLabel={[expense.category,formatAED(expense.amountCents),date,expense.note].filter(Boolean).join(', ')} onPress={onPress} onLongPress={onMenu?menu:undefined} accessibilityHint={onMenu?'Long press for expense actions':undefined} style={styles.body}>
+  return <View style={[styles.row,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}><LiquidPressable containerStyle={styles.main} profile="subtle" highlightRadius={radii.md} accessibilityRole="button" disabled={disabled} accessibilityState={{disabled}} accessibilityLabel={[expenseTitle(expense),expense.category,formatAED(expense.amountCents),date,expense.note].filter(Boolean).join(', ')} onPress={onPress} onLongPress={onMenu?menu:undefined} accessibilityHint={onMenu?'Long press for expense actions':undefined} style={styles.body}>
     <View style={[styles.icon,{backgroundColor:tint+'20'}]}><Ionicons name={categoryIcon(expense.category)} size={22} color={tint}/></View>
-    <View style={styles.info}><Text style={{fontWeight:'800',fontSize:15,color:colors.text}}>{expense.category}</Text><Text numberOfLines={2} style={{fontSize:13,color:colors.mutedText}}>{expense.note ? expense.note+' · '+date : date}</Text></View>
+    <View style={styles.info}><Text style={{fontWeight:'800',fontSize:15,color:colors.text}}>{expenseTitle(expense)}</Text><Text numberOfLines={2} style={{fontSize:13,color:colors.mutedText}}>{expense.title?.trim()?expense.category+' · '+date:expense.note?expense.note+' · '+date:date}</Text></View>
     <Text style={[styles.amount,{color:colors.text}]}>{formatAED(expense.amountCents)}</Text>
   </LiquidPressable>
-  {onMenu?<LiquidPressable profile="subtle" haptic="none" disabled={disabled} accessibilityRole="button" accessibilityLabel={'More actions, '+expense.category} onPress={menu} style={styles.more}><Ionicons name={'ellipsis-horizontal'} size={22} color={colors.mutedText}/></LiquidPressable>:<Ionicons name={'chevron-forward'} size={16} color={colors.mutedText}/>}
+  {onMenu?<LiquidPressable profile="subtle" haptic="none" disabled={disabled} accessibilityRole="button" accessibilityLabel={'More actions, '+expenseTitle(expense)} onPress={menu} style={styles.more}><Ionicons name={'ellipsis-horizontal'} size={22} color={colors.mutedText}/></LiquidPressable>:<Ionicons name={'chevron-forward'} size={16} color={colors.mutedText}/>}
   </View>;
 }
 const styles=StyleSheet.create({
