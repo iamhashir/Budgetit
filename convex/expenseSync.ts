@@ -1,7 +1,7 @@
 import { paginationOptsValidator, type PaginationOptions } from 'convex/server';
 import { ConvexError,v } from 'convex/values';
 import { mutation,query,type QueryCtx,type MutationCtx,type ExpenseDoc } from './model';
-import { validateExpenseName } from '../shared/expenseName';
+import { validateMerchant } from '../shared/merchant';
 import { validateCategoryName } from '../shared/category';
 import { expenseChangeValidator } from './validators';
 import { canonicalChange,nextCloudRecord,validateDateRange,validateExpenseChange,validateUUID,type ApplyExpenseResult,type CloudExpenseRecord } from '../shared/cloudExpense';
@@ -128,15 +128,14 @@ export const categories=query({
   },
 });
 
-const nameValidator=v.object({category:v.string(),key:v.string(),name:v.string()});
-// Grow-only, category-scoped catalogue. The first committed spelling wins.
-// Retrying a creation finds the same record; it does not mutate an expense.
+const nameValidator=v.object({key:v.string(),name:v.string()});
+// Independent merchant catalogue. Older category-scoped records remain readable.
 export const addName=mutation({
   args:{record:nameValidator},
   handler:async(ctx,{record:entry})=>{
-    const user=owner();validateExpenseName(entry);
-    const existing=await ctx.db.query('expenseNames').withIndex('by_owner_category_key',q=>q.eq('owner',user).eq('category',entry.category).eq('key',entry.key)).unique();
-    if(existing)return {category:existing.category,key:existing.key,name:existing.name};
+    const user=owner();validateMerchant(entry);
+    const existing=await ctx.db.query('expenseNames').withIndex('by_owner_key',q=>q.eq('owner',user).eq('key',entry.key)).first();
+    if(existing)return {key:existing.key,name:existing.name};
     await ctx.db.insert('expenseNames',{owner:user,...entry});
     await bumpRevision(ctx,user);
     return entry;
@@ -146,7 +145,12 @@ export const names=query({
   args:{paginationOpts:paginationOptsValidator},
   handler:async(ctx,{paginationOpts})=>{
     const user=owner();
-    const page=await ctx.db.query('expenseNames').withIndex('by_owner_category_key',q=>q.eq('owner',user)).paginate(boundedPage(paginationOpts));
-    return {...page,page:page.page.map(({category,key,name})=>({category,key,name}))};
+    const page=await ctx.db.query('expenseNames').withIndex('by_owner_key',q=>q.eq('owner',user)).paginate(boundedPage(paginationOpts));
+    // Only legacy rows can have duplicate keys. Canonicalize to earliest creation.
+    const entries=await Promise.all(page.page.map(async row=>{
+      const canonical=row.category===undefined?row:await ctx.db.query('expenseNames').withIndex('by_owner_key',q=>q.eq('owner',user).eq('key',row.key)).first();
+      return {key:row.key,name:canonical?.name??row.name};
+    }));
+    return {...page,page:entries};
   },
 });

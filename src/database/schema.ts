@@ -31,3 +31,15 @@ export const UPGRADE_V5_SQL=`
   );
   CREATE INDEX IF NOT EXISTS expense_names_pending ON expense_names(pending,category,key);
 `;
+
+export const UPGRADE_V6_SQL=`
+  CREATE TABLE IF NOT EXISTS merchants (
+    key TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL,
+    pending INTEGER NOT NULL CHECK(pending IN (0,1))
+  );
+  CREATE INDEX IF NOT EXISTS merchants_pending ON merchants(pending,key);
+  INSERT OR IGNORE INTO merchants(key,name,pending)
+    SELECT key,name,1 FROM expense_names ORDER BY key,category;
+  DROP TABLE expense_names;
+  CREATE INDEX IF NOT EXISTS expenses_merchant_recent ON expenses(updated_at DESC) WHERE title<>'';
+`;
