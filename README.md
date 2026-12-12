@@ -184,11 +184,13 @@ Home → View all opens a native-stack history screen with calendar month, categ
 
 ## Faster Android development
 
-Normal pushes and pull requests run **Fast code checks** (npm install, TypeScript and Expo Doctor). They no longer automatically compile a full Android APK. The existing Android Release APK workflow is now manual.
+Opening, updating, reopening, retargeting or marking a pull request ready for review triggers **Fast code checks** against the proposed integration, regardless of its base branch. Checks install dependencies, run TypeScript, run unit tests and run Expo Doctor. Pull requests do not build Android APKs.
+
+Every push to `main` (including a PR merge) triggers **Android Release APK**. It first calls the same verification workflow on the pushed commit, then builds the standalone APK only if verification passes. Development APK builds remain manual. New pushes cancel superseded release runs; failed checks prevent artifact generation.
 
 ### Generate a standalone release APK
 
-On GitHub, open Actions → Android Release APK → Run workflow. Choose the desired branch (normally main). Download the Budgetit-release-apk artifact once the workflow succeeds. Release installation does not need a running development server.
+After a merge to main, open Actions → Android Release APK and select the run for the merged commit. Download the `Budgetit-release-apk` artifact (contains `Budgetit-release.apk`) after success. For an on-demand build, use Run workflow and choose the desired branch; the same checks apply. Release installation does not need a running development server. Artifacts are retained for 14 days; this workflow does not publish a tagged GitHub Release or deploy to an app store.
 
 ### Fast Refresh on a phone
 
