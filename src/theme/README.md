@@ -85,3 +85,7 @@ Use semantic text and muted text for content, existing glass surfaces for groupe
 ## UX refinement
 
 `MotionSheet` wraps Gorhom v5 in an isolated native modal. All expense sheets use the same scroll coordination, safe area, busy-state guards and reduced-motion policy; snap points are centralized in `motion.sheet`. `MotionOverlay` remains for non-sheet dialogs/menus. Keypad sessions keep the background amount stable and commit once after closure. LiquidPressable adds restrained touch-direction tilt and shift using motion.touch. LoadingSkeleton uses semantic surfaces without perpetual shimmer. Keep cached values visible only for their own month; mark refresh in progress and never show an error as zero spending.
+
+## Calendar and context actions
+
+CalendarGrid shares date and month/year navigation between expense date picker and spending calendar. Activity intensity uses the semantic primary color; day totals are integer fils and hidden during loading or refresh. MonthSelector opens the shared calendar sheet; selecting a day filters history after the sheet closes. ExpenseContextMenu uses MotionOverlay menu profile and shared LiquidPressable; long-press or the accessible ellipsis opens one centered contextual menu, with explicit confirmation for deletion. Repeat reuses the standalone expense form with today's date and a new ID only on Save; the existing Add draft is untouched.

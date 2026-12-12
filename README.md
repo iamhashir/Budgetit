@@ -217,3 +217,7 @@ Expense sheets use Gorhom Bottom Sheet v5.2.14 behind shared MotionSheet, with t
 ### Keypad editing
 
 The keypad owns a temporary amount session. Digits, backspace and presets do not mutate the underlying form or write SQLite on every tap. Done, Back, backdrop and pan dismissal all keep the final value, committing it once after the sheet closes. A process kill before closing can lose that temporary keypad input, while the last committed form draft remains recoverable. Date and detail drawers share the same sheet implementation. No schema changes in this refinement.
+
+## Calendar and context menus
+
+Tap the month label on Home or Transactions to explore a spending calendar with actual daily totals, relative intensity, month/year jump and a Today shortcut. Select a day and View day’s transactions for an exact-date filter; clear the day chip to return to the full month. The Add/Edit date picker shares CalendarGrid without spending overlays. Long-press an expense or tap its ellipsis to view details, edit, repeat (prefills today's date in a separate form; saves a new expense only on explicit Save) or delete (existing confirmation and undo). Menus use the existing shared motion layer. No schema or dependency changes beyond the prerequisite snap-sheet PR. Device checks: long-press versus tap, swipe versus menu, modal handoff, day filter, leap/month navigation, empty/error state, repeat preserving original and draft, deletion confirmation and undo, both themes and reduced motion.

@@ -5,6 +5,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from 'expo-symbols';
 import type { RootTabParamList, RootStackParamList } from '../navigation/types';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useExpenseMenu } from '../hooks/useExpenseMenu';
+import { ExpenseContextMenu } from '../components/home/ExpenseContextMenu';
 import { useExpenseActions } from '../hooks/useExpenseActions';
 import { UndoBanner } from '../components/transactions/UndoBanner';
 import type { Category } from '../database/schema';
@@ -27,13 +29,14 @@ export function HomeScreen({navigation}: BottomTabScreenProps<RootTabParamList,'
   const [category,setCategory]=useState<Category|null>(null);
   const actions=useExpenseActions();
   const root=navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
+  const menu=useExpenseMenu((expense,action)=>{if(action==='details'||action==='delete')actions.open(expense,action==='delete');else root?.navigate('EditExpense',{id:expense.id,repeat:action==='repeat'});});
   const {expenses,summary,loading,error,refreshing,refresh}=useMonthlySpending(period);
   const filtered=category ? expenses.filter(expense=>expense.category===category) : expenses;
   function selectMonth(next:Month){setPeriod(next);setCategory(null);actions.close();}
   function selectCategory(next:Category|null){setCategory(next);}
   return <ScreenShell title="Home" compact>
     <ScrollView style={styles.flex} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} colors={[colors.primary]}/>} >
-      <MonthSelector period={period} onChange={selectMonth}/>
+      <MonthSelector period={period} onChange={selectMonth} onDay={(next,day)=>{selectMonth(next);root?.navigate('Transactions',{period:next,category:null,day});}}/>
       {refreshing && <View style={styles.refresh}><ActivityIndicator size="small" color={colors.primary}/><Text style={{color:colors.mutedText,fontSize:12}}>Updating…</Text></View>}
       {loading ? <LoadingSkeleton/>
       : error ? <View style={[styles.state,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>
@@ -46,7 +49,7 @@ export function HomeScreen({navigation}: BottomTabScreenProps<RootTabParamList,'
           <Text accessibilityRole="header" style={[styles.title,{color:colors.text}]}>Recent expenses</Text>
           {category && <LiquidPressable profile="capsule" highlightRadius={radii.pill} accessibilityRole="button" accessibilityLabel={category+', clear filter'} onPress={()=>selectCategory(null)} style={[styles.filter,{backgroundColor:colors.primarySoft}]}><Text style={{color:colors.text,fontWeight:'700'}}>{category}</Text><SymbolView name={{ios:'xmark',android:'close',web:'close'}} size={15} tintColor={colors.text}/></LiquidPressable>}
         </View>
-        {filtered.slice(0,PAGE_SIZE).map(expense=><ExpenseRow key={expense.id} expense={expense} disabled={refreshing} onPress={()=>actions.open(expense)}/>)}
+        {filtered.slice(0,PAGE_SIZE).map(expense=><ExpenseRow key={expense.id} expense={expense} disabled={refreshing||actions.busy} onMenu={()=>menu.open(expense)} onPress={()=>actions.open(expense)}/>)}
         {filtered.length>0 && <LiquidPressable profile="capsule" highlightRadius={radii.md} accessibilityRole="button" onPress={()=>root?.navigate('Transactions',{period,category})} style={[styles.action,{backgroundColor:colors.primarySoft}]}><Text style={{color:colors.text,fontWeight:'800'}}>View all ({filtered.length})</Text></LiquidPressable>}
         {!filtered.length && <View style={[styles.state,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>
           <SymbolView name={{ios:'tray',android:'receipt_long',web:'receipt_long'}} size={34} tintColor={colors.primary}/>
@@ -58,7 +61,8 @@ export function HomeScreen({navigation}: BottomTabScreenProps<RootTabParamList,'
       </>}
     </ScrollView>
     {actions.undo&&<UndoBanner busy={actions.busy} error={actions.visible?'':actions.error} restore={()=>void actions.restore()}/>}
-    <ExpenseDetails expense={actions.detail} visible={actions.visible} close={actions.close} onClosed={actions.closed} edit={()=>actions.edit(id=>root?.navigate('EditExpense',{id}))} remove={()=>void actions.remove()} busy={actions.busy} error={actions.error}/>
+    <ExpenseContextMenu expense={menu.expense} visible={menu.visible} close={menu.close} onClosed={menu.closed} choose={menu.choose}/>
+    <ExpenseDetails confirmDelete={actions.confirmDelete} expense={actions.detail} visible={actions.visible} close={actions.close} onClosed={actions.closed} edit={()=>actions.edit(id=>root?.navigate('EditExpense',{id}))} remove={()=>void actions.remove()} busy={actions.busy} error={actions.error}/>
   </ScreenShell>;
 }
 const styles=StyleSheet.create({
