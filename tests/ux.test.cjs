@@ -75,3 +75,10 @@ test('progress navigation preserves completed stages, including skipped merchant
  assert.equal(canVisitEntryStage('category','merchant',true),false);
  assert.equal(canVisitEntryStage('amount','category',false),true);
 });
+
+test('category tile width uses the same slots regardless of final row count',()=>{
+ for(const width of [260,340,400,560]){
+   const l=resolveEntryLayout(width,500);
+   assert.ok(Math.abs(l.categoryWidth*l.columns+l.columnGap*(l.columns-1)-width)<0.001);
+ }
+});

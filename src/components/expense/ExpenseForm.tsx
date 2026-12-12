@@ -117,10 +117,10 @@ export function ExpenseForm({initial,repeat=false,onSaved}:{initial?:Expense;rep
             <CategorySelector layout={layout} value={selected} categories={categories} disabled={disabled||!categoriesReady} onManage={()=>{Keyboard.dismiss();setCategoryActive(true);setCategoryOpen(true);}} onChange={category=>{if(!lock.current)change({category});}}/>
             <Animated.View layout={reduced?undefined:LinearTransition.duration(motion.entry.layoutMs)} style={[styles.details,{borderColor:colors.border}]}>
             <LiquidPressable profile="subtle" highlightRadius={radii.md} disabled={disabled} accessibilityRole="button" accessibilityLabel={'Date, '+dateLabel} onPress={()=>{Keyboard.dismiss();setDateActive(true);setDateOpen(true);}} style={styles.dateRow}>
-              <Ionicons name="calendar-outline" size={21} color={colors.primary}/>
+              <Ionicons name="calendar-outline" size={components.entry.field.iconSize} color={colors.primary}/>
               <Text style={{flex:1,color:colors.text,fontSize:components.entry.field.fontSize,fontWeight:'700'}}>{dateLabel}</Text>
-              <Text style={{color:colors.mutedText,fontSize:13}}>{fromDateKey(date).toLocaleDateString(undefined,{day:'numeric',month:'short'})}</Text>
-              <Ionicons name="chevron-forward" size={19} color={colors.mutedText}/>
+              <Text style={{color:colors.mutedText,fontSize:components.entry.category.labelSize}}>{fromDateKey(date).toLocaleDateString(undefined,{day:'numeric',month:'short'})}</Text>
+              <Ionicons name="chevron-forward" size={components.entry.summary.editIconSize} color={colors.mutedText}/>
             </LiquidPressable>
             <View style={[styles.rule,{backgroundColor:colors.border}]}/>
             <ExpenseNote embedded value={note} disabled={disabled} onChange={note=>{if(!lock.current)change({note});}}/>

@@ -15,6 +15,7 @@ export function resolveEntryLayout(width:number,height:number,fontScale=1){
   const columns=clamp(Math.floor((w+columnGap)/(minWidth+columnGap)),1,entry.categoryMaxColumns);
   return {
     gap,columnGap,columns,
+    categoryWidth:Math.max(1,(w-columnGap*(columns-1))/columns),
     amountSize:Math.round(clamp(w*entry.amount.widthRatio,entry.amount.minSize,entry.amount.maxSize)),
     keyHeight:Math.round(clamp(h*entry.key.heightRatio,entry.key.minHeight,entry.key.maxHeight)),
     categoryHeight:Math.round(clamp(h*entry.category.heightRatio,entry.category.minHeight,entry.category.maxHeight)),

@@ -30,7 +30,8 @@ export function MerchantSelector({sectionGap,value,disabled,onSelect,onBusy}:{se
   const search=query.trim().normalize('NFC').replace(/\s+/g,' ').toLowerCase();
   const filtered=entries.filter(entry=>entry.key.includes(search));
   const current=entries.find(entry=>entry.key===merchant(value)?.key);
-  const visibleEntries=(!search&&current?[current,...filtered.filter(entry=>entry.key!==current.key)]:filtered).slice(0,search?components.entry.merchant.searchLimit:components.entry.merchant.recentLimit);
+  const pinned=search?match:current;
+  const visibleEntries=(pinned?[pinned,...filtered.filter(entry=>entry.key!==pinned.key)]:filtered).slice(0,search?components.entry.merchant.searchLimit:components.entry.merchant.recentLimit);
   async function choose(entry:MerchantSuggestion){
     if(lock.current||disabled)return;
     lock.current=true;setBusy(true);onBusy(true);setError('');
@@ -47,7 +48,7 @@ export function MerchantSelector({sectionGap,value,disabled,onSelect,onBusy}:{se
   return <View style={[styles.content,{gap:sectionGap}]}>
     <View style={styles.heading}>
       <Text accessibilityRole="header" style={{flex:1,color:colors.text,fontSize:components.entry.merchant.headingSize,fontWeight:'800'}}>Where did you spend?</Text>
-      <LiquidPressable profile="subtle" disabled={blocked} accessibilityRole="button" accessibilityLabel="Skip merchant" onPress={()=>{Keyboard.dismiss();onSelect(null);}} style={styles.skip}><Text style={{color:colors.mutedText,fontWeight:'700'}}>Skip</Text><Ionicons name="arrow-forward" size={components.entry.summary.editIconSize} color={colors.mutedText}/></LiquidPressable>
+      <LiquidPressable profile="subtle" disabled={blocked} accessibilityRole="button" accessibilityLabel="Skip merchant" onPress={()=>{if(lock.current||blocked)return;Keyboard.dismiss();onSelect(null);}} style={styles.skip}><Text style={{color:colors.mutedText,fontWeight:'700'}}>Skip</Text><Ionicons name="arrow-forward" size={components.entry.summary.editIconSize} color={colors.mutedText}/></LiquidPressable>
     </View>
     <View style={[styles.search,{borderColor:colors.border,backgroundColor:colors.surfaceGlassStrong}]}>
       <Ionicons name="search-outline" size={components.entry.field.iconSize} color={colors.mutedText}/>
@@ -58,13 +59,13 @@ export function MerchantSelector({sectionGap,value,disabled,onSelect,onBusy}:{se
       {query!==''&&<LiquidPressable profile="subtle" accessibilityRole="button" accessibilityLabel="Clear search" disabled={blocked} onPress={()=>setQuery('')} style={styles.clear}><Ionicons name="close-circle" size={components.entry.field.iconSize} color={colors.mutedText}/></LiquidPressable>}
     </View>
     {candidate&&!match&&<LiquidPressable profile="capsule" disabled={blocked} accessibilityRole="button" onPress={()=>void choose(candidate)} style={[styles.row,{backgroundColor:colors.primarySoft,borderColor:colors.primary}]}>
-      <Ionicons name="add-circle-outline" size={24} color={colors.primary}/><Text style={{flex:1,color:colors.text,fontWeight:'800'}}>Add {candidate.name}</Text>
+      <Ionicons name="add-circle-outline" size={components.entry.merchant.headingSize} color={colors.primary}/><Text style={{flex:1,color:colors.text,fontWeight:'800'}}>Add {candidate.name}</Text>
     </LiquidPressable>}
-    {visibleEntries.length>0&&<Text style={{color:colors.mutedText,fontSize:13,fontWeight:'700'}}>{search?'Matches':'Recently used'}</Text>}
+    {visibleEntries.length>0&&<Text style={{color:colors.mutedText,fontSize:components.entry.summary.labelSize,fontWeight:'700'}}>{search?'Matches':'Recently used'}</Text>}
     {visibleEntries.map(entry=><LiquidPressable key={entry.key} profile="standard" highlightRadius={radii.md} disabled={blocked} accessibilityRole="button" accessibilityState={{selected:merchant(value)?.key===entry.key}} onPress={()=>void choose(entry)} style={[styles.row,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>
       <View style={[styles.icon,{backgroundColor:colors.primarySoft}]}><Ionicons name="storefront-outline" size={components.entry.field.iconSize} color={colors.primary}/></View>
       <View style={{flex:1,minWidth:0,gap:spacing.xxs}}><Text style={{color:colors.text,fontSize:components.entry.field.fontSize,fontWeight:'800'}}>{entry.name}</Text>{entry.category&&<Text style={{color:colors.mutedText,fontSize:components.entry.summary.labelSize}}>{entry.category}</Text>}</View>
-      <Ionicons name={merchant(value)?.key===entry.key?'checkmark-circle':'chevron-forward'} color={colors.mutedText} size={20}/>
+      <Ionicons name={merchant(value)?.key===entry.key?'checkmark-circle':'chevron-forward'} color={colors.mutedText} size={components.entry.field.iconSize}/>
     </LiquidPressable>)}
     {loading&&entries.length===0?<Text style={{color:colors.mutedText}}>Loading merchants…</Text>:null}
     {!loading&&entries.length===0&&!candidate?<Text style={{color:colors.mutedText}}>Enter a merchant name to get started.</Text>:null}
