@@ -400,7 +400,7 @@ export function GlassTabBar({ state, descriptors, navigation, insets }: BottomTa
           colors={colors.navRimGradient}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={styles.rim}
+          style={[styles.rim,{backgroundColor:colors.material.edge}]}
         >
           <GestureDetector gesture={panGesture}>
             <View style={[styles.innerClip,{backgroundColor:colors.material.base}]} onLayout={handleLayout}>

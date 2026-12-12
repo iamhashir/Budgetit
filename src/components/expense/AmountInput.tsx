@@ -1,7 +1,7 @@
 import { StyleSheet,Text,View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { components,borderWidths,radii,spacing,useDesignSystem } from '../../theme';
+import { components,radii,spacing,useDesignSystem } from '../../theme';
 import type { EntryLayout } from '../../theme/entryLayout';
 import { GlassFinish,glassSurface } from '../../ui/surfaces/GlassFinish';
 import { LiquidPressable } from '../../ui/motion';
@@ -37,5 +37,5 @@ const styles=StyleSheet.create({
  amount:{fontWeight:'800',fontVariant:['tabular-nums'],flexShrink:1},
  accent:{width:components.entry.amount.accentWidth,height:components.entry.progress.trackHeight,borderRadius:radii.pill},
  row:{flexDirection:'row'},
- key:{borderRadius:radii.lg,borderWidth:borderWidths.hairline,alignItems:'center',justifyContent:'center'},
+ key:{alignItems:'center',justifyContent:'center'},
 });

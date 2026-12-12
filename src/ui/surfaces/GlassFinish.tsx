@@ -14,7 +14,7 @@ export function GlassFinish({radius,selected=false,accent=false}:{radius:number;
   const {colors}=useDesignSystem();
   const m=colors.material;
   return <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill,{borderRadius:radius,overflow:'hidden'}]}>
-    <LinearGradient colors={accent?[m.highlight,colors.transparent]:selected?m.selected:m.raised} start={{x:0,y:0}} end={{x:0.9,y:1}} style={StyleSheet.absoluteFill}/>
+    <LinearGradient colors={accent?[m.actionHighlight,colors.transparent]:selected?m.selected:m.raised} start={{x:0,y:0}} end={{x:0.9,y:1}} style={StyleSheet.absoluteFill}/>
     {!accent&&<View style={[styles.rim,{borderRadius:radius,borderColor:m.highlight}]}/>}
   </View>;
 }

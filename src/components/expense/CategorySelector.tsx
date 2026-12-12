@@ -26,7 +26,7 @@ export function CategorySelector({layout,value,categories,onChange,disabled,onMa
           const active=item===value,tint=categoryColor(mode,item);
           return <View key={item} style={[styles.tile,{width:layout.categoryWidth}]}>
             <LiquidPressable profile="capsule" highlightRadius={radii.lg} accessibilityRole="radio" accessibilityLabel={item} accessibilityState={{checked:active,disabled}} disabled={disabled}
-              containerStyle={styles.fill} onPress={()=>onChange(item)} style={[styles.card,glassSurface(colors.material,radii.lg,active?tint:colors.material.edge),{minHeight:layout.categoryHeight,borderWidth:active?borderWidths.strong:borderWidths.hairline}]}>
+              containerStyle={styles.fill} onPress={()=>onChange(item)} style={[styles.card,glassSurface(colors.material,radii.lg,active?tint:colors.material.edge),{minHeight:layout.categoryHeight,borderWidth:borderWidths.medium}]}>
               <GlassFinish radius={radii.lg} selected={active}/>
               <View style={[styles.icon,{backgroundColor:tint+'20'}]}><Ionicons name={categoryIcon(item)} size={components.entry.category.iconSize} color={tint}/></View>
               {active&&<View pointerEvents="none" style={styles.check}><Ionicons name="checkmark-circle" size={components.entry.category.checkSize} color={tint}/></View>}
