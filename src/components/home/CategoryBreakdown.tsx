@@ -3,8 +3,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import Animated from 'react-native-reanimated';
 import type { Category } from '../../database/schema';
 import { radii, spacing, useDesignSystem } from '../../theme';
-import { expenseCategoryColors } from '../../theme/tokens/expense';
-import { categoryIcons } from '../expense/categoryIcons';
+import { categoryColor } from '../../theme/tokens/expense';
+import { categoryIcon } from '../expense/categoryIcons';
 import { LiquidPressable, useChartReveal } from '../../ui/motion';
 import { formatAED, type summarizeSpending } from '../../services/spending';
 
@@ -16,13 +16,13 @@ export function CategoryBreakdown({ categories, selected, onSelect }: Props) {
   return <View style={[styles.card,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>
     <Text accessibilityRole="header" style={[styles.title,{color:colors.text}]}>Spending breakdown</Text>
     <Animated.View accessible accessibilityLabel={active.map(item=>`${item.category}: ${formatAED(item.cents)}, ${Math.round(item.share*100)}%`).join(', ')} style={[styles.track,{backgroundColor:colors.primarySoft},reveal]}>
-      {active.map(item=><View key={item.category} style={{flex:item.share,backgroundColor:expenseCategoryColors[mode][item.category]}}/>)}
+      {active.map(item=><View key={item.category} style={{flex:item.share,backgroundColor:categoryColor(mode,item.category)}}/>)}
     </Animated.View>
     {active.map(item=>{
-      const tint=expenseCategoryColors[mode][item.category];
+      const tint=categoryColor(mode,item.category);
       const chosen=selected===item.category;
       return <LiquidPressable key={item.category} profile="subtle" highlightRadius={radii.md} accessibilityRole="button" accessibilityState={{selected:chosen}} accessibilityLabel={`${item.category}, ${formatAED(item.cents)}, ${Math.round(item.share*100)}%`} onPress={()=>onSelect(chosen?null:item.category)} style={[styles.row,{backgroundColor:chosen?colors.primarySoft:colors.transparent}]}>
-        <View style={[styles.icon,{backgroundColor:tint+'20'}]}><Ionicons name={categoryIcons[item.category]} size={20} color={tint}/></View>
+        <View style={[styles.icon,{backgroundColor:tint+'20'}]}><Ionicons name={categoryIcon(item.category)} size={20} color={tint}/></View>
         <View style={styles.info}>
           <Text style={{color:colors.text,fontWeight:'700',fontSize:14}}>{item.category}</Text>
           <View style={[styles.meter,{backgroundColor:colors.primarySoft}]}><View style={{width:`${item.share*100}%`,height:'100%',backgroundColor:tint,borderRadius:radii.pill}}/></View>

@@ -8,7 +8,10 @@ export function normalizeCategory(value:string):Category|null {
   const name=value.normalize('NFC').trim().replace(/\s+/g,' ');
   if(!name||name.length>32||!/[\p{L}\p{N}]/u.test(name))return null;
   const lower=name.toLowerCase();
-  const canonical=CATEGORIES.find(c=>c.toLowerCase()===lower)??lower.charAt(0).toUpperCase()+lower.slice(1);
+  const first=lower.charAt(0);
+  const upper=first.toUpperCase();
+  const capitalized=upper.length===1&&upper.toLowerCase()===first?upper+lower.slice(1):lower;
+  const canonical=CATEGORIES.find(c=>c.toLowerCase()===lower)??capitalized;
   return canonical.length<=32?canonical:null;
 }
 export function isValidCategory(value:string):boolean {

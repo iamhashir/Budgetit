@@ -4,8 +4,8 @@ import type { Expense } from '../../database/schema';
 import type { ExpenseMenuAction } from '../../hooks/useExpenseMenu';
 import { formatAED } from '../../services/spending';
 import { radii,spacing,useDesignSystem } from '../../theme';
-import { expenseCategoryColors } from '../../theme/tokens/expense';
-import { categoryIcons } from '../expense/categoryIcons';
+import { categoryColor } from '../../theme/tokens/expense';
+import { categoryIcon } from '../expense/categoryIcons';
 import { LiquidPressable,MotionOverlay } from '../../ui/motion';
 
 const items=[
@@ -19,7 +19,7 @@ export function ExpenseContextMenu({expense,visible,close,onClosed,choose}:{expe
   return <MotionOverlay visible={visible&&!!expense} profile="menu" onDismiss={close} onClosed={onClosed} panelStyle={styles.panel}>
     {expense&&<ScrollView bounces={false} style={[styles.menu,{backgroundColor:colors.surface,borderColor:colors.glassBorder}]} contentContainerStyle={styles.content}>
       <View style={[styles.preview,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>
-        <Ionicons name={categoryIcons[expense.category]} size={26} color={expenseCategoryColors[mode][expense.category]}/>
+        <Ionicons name={categoryIcon(expense.category)} size={26} color={categoryColor(mode,expense.category)}/>
         <View style={styles.info}><Text style={{color:colors.text,fontWeight:'800'}}>{expense.category}</Text>{expense.note?<Text numberOfLines={2} style={{color:colors.mutedText}}>{expense.note}</Text>:null}<Text style={{color:colors.text,fontWeight:'700',fontVariant:['tabular-nums']}}>{formatAED(expense.amountCents)}</Text></View>
       </View>
       {items.map(item=><View key={item.action}>{item.action==='delete'&&<View style={{height:1,backgroundColor:colors.border,marginVertical:spacing.xs}}/>}<LiquidPressable profile="subtle" highlightRadius={radii.md} accessibilityRole="button" onPress={()=>choose(item.action)} style={styles.action}><Ionicons name={item.icon} size={22} color={item.action==='delete'?colors.danger:colors.primary}/><Text style={{color:item.action==='delete'?colors.danger:colors.text,fontSize:16,fontWeight:'600',flex:1}}>{item.label}</Text></LiquidPressable></View>)}

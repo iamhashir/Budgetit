@@ -3,7 +3,7 @@ import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text,
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { radii, spacing, useDesignSystem } from '../../theme';
-import { parseAmountCents, type Expense } from '../../database/schema';
+import { parseAmountCents, type Expense, type Category } from '../../database/schema';
 import { expenseRepository } from '../../repositories/expenseRepository';
 import { AmountInput, NumericKeypad } from './AmountInput';
 import { CategorySelector } from './CategorySelector';
@@ -21,8 +21,15 @@ export function ExpenseForm({ initial, repeat=false, onSaved }: { initial?: Expe
   const insets=useSafeAreaInsets();
   const {draft,ready,warning,change,resetAfterSave}=useExpenseDraft(initial);
   const {amount,category,date,note}=draft;
+  const [savedCategories,setSavedCategories]=useState<Category[]>([]);
+  const [categoryEditing,setCategoryEditing]=useState(false);
   const [recent,setRecent]=useState<string[]>([]);
   const revision=useSyncExternalStore(expenseRepository.subscribe,expenseRepository.getRevision,expenseRepository.getRevision);
+  useEffect(()=>{
+    let active=true;
+    void expenseRepository.getCategories().then(categories=>{if(active)setSavedCategories(categories);}).catch(()=>{});
+    return()=>{active=false;};
+  },[revision]);
   useEffect(()=>{
     if(initial)return;
     let active=true;
@@ -38,7 +45,8 @@ export function ExpenseForm({ initial, repeat=false, onSaved }: { initial?: Expe
   const lock=useRef(false);
   const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
   useEffect(()=>()=>{if(timer.current)clearTimeout(timer.current);},[]);
-  const disabled=!ready||saving||saved||amountEditor.active||dateActive;
+  const categoryDisabled=!ready||saving||saved||amountEditor.active||dateActive;
+  const disabled=categoryDisabled||categoryEditing;
   const today=dateKey(new Date());
   const dateLabel=date===today?'Today':date===yesterdayKey()?'Yesterday':fromDateKey(date).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
   function open(which:'amount'|'date'){if(lock.current||disabled)return;Keyboard.dismiss();tapFeedback();if(which==='amount')amountEditor.open(amount);else {setDateActive(true);setDateOpen(true);}}
@@ -68,7 +76,7 @@ export function ExpenseForm({ initial, repeat=false, onSaved }: { initial?: Expe
       <ScrollView style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <AmountInput value={amount} disabled={disabled} open={()=>open('amount')}/>
         <Text accessibilityRole="header" style={[styles.label,{color:colors.text}]}>Category</Text>
-        <CategorySelector value={category} disabled={disabled} onChange={category=>{if(!lock.current)change({category});}}/>
+        <CategorySelector value={category} savedCategories={savedCategories} onEditingChange={setCategoryEditing} disabled={categoryDisabled} onChange={category=>{if(!lock.current)change({category});}}/>
         <LiquidPressable profile="subtle" haptic="none" highlightRadius={radii.md} disabled={disabled} accessibilityRole="button" accessibilityLabel={`Date, ${dateLabel}, ${date}`} onPress={()=>open('date')} style={[styles.dateRow,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>
           <Ionicons name={'calendar-outline'} size={21} color={colors.primary}/>
           <Text style={{flex:1,color:colors.text,fontSize:15,fontWeight:'700'}}>{dateLabel}</Text>

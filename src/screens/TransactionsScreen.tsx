@@ -3,10 +3,10 @@ import { useDeferredValue, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, SectionList, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { CATEGORIES, type Category } from '../database/schema';
+import { categoryOptions, type Category } from '../database/schema';
 import type { RootStackParamList } from '../navigation/types';
 import { radii, spacing, useDesignSystem } from '../theme';
-import { expenseCategoryColors } from '../theme/tokens/expense';
+import { categoryColor } from '../theme/tokens/expense';
 import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { LiquidPressable, LiquidSwipeRow, LoadingSkeleton } from '../ui/motion';
 import { MonthSelector } from '../components/home/MonthSelector';
@@ -55,7 +55,7 @@ export function TransactionsScreen({navigation,route}:NativeStackScreenProps<Roo
       <MonthSelector period={period} onChange={next=>{closeRow();setPeriod(next);setDay(null);}} onDay={(next,date)=>{closeRow();setPeriod(next);setDay(date);setCategory(null);setQuery('');}}/>
       {day&&<LiquidPressable profile="capsule" highlightRadius={radii.pill} accessibilityRole="button" accessibilityLabel="Clear day filter" onPress={()=>{closeRow();setDay(null);}} style={[styles.dayFilter,{backgroundColor:colors.primarySoft}]}><Text style={{color:colors.text,fontWeight:'700'}}>{expenseDateLabel(day)}</Text><Ionicons name={'close'} size={18} color={colors.primary}/></LiquidPressable>}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.chips}>
-        {[null,...CATEGORIES].map(c=>{const active=category===c;const tint=c?expenseCategoryColors[mode][c]:colors.primary;return <LiquidPressable key={c??'all'} profile="capsule" highlightRadius={radii.pill} accessibilityRole="button" accessibilityState={{selected:active}} onPress={()=>{closeRow();setCategory(c);}} style={[styles.chip,{backgroundColor:active?colors.primarySoft:colors.surfaceGlass,borderColor:active?tint:colors.border}]}>{c&&<View style={[styles.dot,{backgroundColor:tint}]}/>}<Text style={{color:colors.text,fontWeight:active?'800':'600'}}>{c??'All'}</Text></LiquidPressable>;})}
+        {[null,...categoryOptions(expenses.map(e=>e.category),category??undefined)].map(c=>{const active=category===c;const tint=c?categoryColor(mode,c):colors.primary;return <LiquidPressable key={c===null?'all-filter':'category:'+c} profile="capsule" highlightRadius={radii.pill} accessibilityRole="button" accessibilityState={{selected:active}} onPress={()=>{closeRow();setCategory(c);}} style={[styles.chip,{backgroundColor:active?colors.primarySoft:colors.surfaceGlass,borderColor:active?tint:colors.border}]}>{c&&<View style={[styles.dot,{backgroundColor:tint}]}/>}<Text style={{color:colors.text,fontWeight:active?'800':'600'}}>{c??'All'}</Text></LiquidPressable>;})}
       </ScrollView>
       <View style={[styles.summary,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.glassBorder}]}>
         <Text style={{color:colors.mutedText,fontSize:13}}>Total spending{initialCloudPending?' · Local data · Sync pending':''}{refreshing?' · Updating…':''}{!loading&&!error?` · ${filtered.length}`:''}</Text>

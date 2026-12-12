@@ -34,3 +34,9 @@ test('empty months have zero totals and finite shares', () => {
   assert.ok(summary.daily.every(value=>value===0));
   assert.ok(summary.categories.every(item=>item.share===0));
 });
+
+test('custom categories remain separate and included in total shares',()=>{
+ const summary=summarizeSpending([{category:'Travel',amountCents:2500,date:'2026-12-01'},{category:'Rent',amountCents:7500,date:'2026-12-02'}],31);
+ assert.equal(summary.total,10000);
+ assert.deepEqual(summary.categories.slice(0,2).map(({category,cents,share})=>({category,cents,share})),[{category:'Rent',cents:7500,share:.75},{category:'Travel',cents:2500,share:.25}]);
+});

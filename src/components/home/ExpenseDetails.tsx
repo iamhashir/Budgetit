@@ -5,8 +5,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { Expense } from '../../database/schema';
 import { radii, spacing, useDesignSystem } from '../../theme';
-import { expenseCategoryColors } from '../../theme/tokens/expense';
-import { categoryIcons } from '../expense/categoryIcons';
+import { categoryColor } from '../../theme/tokens/expense';
+import { categoryIcon } from '../expense/categoryIcons';
 import { fromDateKey } from '../expense/dates';
 import { ExpenseSheet } from '../expense/ExpenseSheet';
 import { formatAED } from '../../services/spending';
@@ -15,11 +15,11 @@ export function ExpenseDetails({ expense, visible, close, onClosed, edit, remove
   const [confirm,setConfirm]=useState(false);
   useEffect(()=>{if(visible)setConfirm(confirmDelete);},[visible,expense?.id,confirmDelete]);
   const {colors,mode}=useDesignSystem();
-  const tint=expense ? expenseCategoryColors[mode][expense.category] : colors.primary;
+  const tint=expense ? categoryColor(mode,expense.category) : colors.primary;
   return <ExpenseSheet visible={visible && expense!==null} title={expense?.category ?? 'Category'} close={close} onClosed={onClosed} dismissEnabled={!busy}>
     {expense && <View style={styles.content}>
       <View style={[styles.hero,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.glassBorder}]}>
-        <View style={[styles.icon,{backgroundColor:tint+'20'}]}><Ionicons name={categoryIcons[expense.category]} size={30} color={tint}/></View>
+        <View style={[styles.icon,{backgroundColor:tint+'20'}]}><Ionicons name={categoryIcon(expense.category)} size={30} color={tint}/></View>
         <Text style={{color:colors.mutedText,fontSize:14,fontWeight:'600'}}>{expense.category}</Text>
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.55} style={{color:colors.text,fontSize:34,fontWeight:'800',fontVariant:['tabular-nums']}}>{formatAED(expense.amountCents)}</Text>
       </View>

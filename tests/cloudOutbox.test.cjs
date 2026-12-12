@@ -124,3 +124,37 @@ test('first cloud startup completes only after the final persisted page, includi
   }finally{stop();sql.close();}
  }
 });
+
+test('custom expense categories persist locally and arrive from cloud without echo',async()=>{
+ const {sql,repo,outbox}=setup();
+ try{
+  const expense=await repo.add({...data,category:'Travel'});
+  assert.deepEqual(await repo.getCategories(),['Travel']);
+  const op=await outbox.nextCloudOperation();
+  assert.equal(op.change.data.category,'Travel');
+  await outbox.acknowledgeCloudOperation(op,1);
+  await outbox.mergeCloudPage([{id:expense.id,version:2,createdAt:time,updatedAt:time,data:{...data,category:'Rent'}}]);
+  assert.deepEqual(await repo.getCategories(),['Rent']);
+  assert.equal(await outbox.nextCloudOperation(),null);
+ }finally{sql.close();}
+});
+test('SQLite v2 migrates existing Other, drafts and cloud queue without losing data',async()=>{
+ const {DatabaseSync}=require('node:sqlite');
+ const sql=new DatabaseSync(':memory:');
+ try{
+  sql.exec(CREATE_EXPENSES_SQL.replace('CHECK (length(category) BETWEEN 1 AND 32)',"CHECK (category IN ('Food','Transport','Shopping','Bills','Health','Other'))"));
+  sql.exec(CREATE_SYNC_SQL);
+  sql.exec("CREATE TABLE expense_draft(id INTEGER PRIMARY KEY,category TEXT); INSERT INTO expense_draft VALUES(1,'Other'); PRAGMA user_version=2;");
+  sql.prepare('INSERT INTO expenses VALUES(?,?,?,?,?,?,?,?)').run('old',100,'AED','Other','2026-12-12','original',time,time);
+  sql.exec("INSERT INTO cloud_versions VALUES('old',1); INSERT INTO cloud_outbox(operation_id,expense_id,expected_version,payload) VALUES('queued','old',1,'{}');");
+  const {migrateDatabase}=load(source('src/database/migrations.ts'));
+  await migrateDatabase({execAsync:async q=>sql.exec(q),getFirstAsync:async q=>sql.prepare(q).get()});
+  assert.equal(sql.prepare('PRAGMA user_version').get().user_version,3);
+  assert.equal(sql.prepare('SELECT category FROM expenses WHERE id=?').get('old').category,'Other');
+  assert.equal(sql.prepare('SELECT category FROM expense_draft').get().category,'Other');
+  assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM cloud_outbox').get().n,1);
+  assert.equal(sql.prepare('SELECT version FROM cloud_versions').get().version,1);
+  sql.prepare('INSERT INTO expenses VALUES(?,?,?,?,?,?,?,?)').run('new',200,'AED','Travel','2026-12-12','',time,time);
+  assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM expenses').get().n,2);
+ }finally{sql.close();}
+});
