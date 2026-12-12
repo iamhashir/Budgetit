@@ -41,3 +41,66 @@ test('canonical operation fingerprint input distinguishes changed payload and ba
  assert.notEqual(canonicalChange(create),canonicalChange({...create,expectedVersion:1}));
  assert.notEqual(canonicalChange(create),canonicalChange({...create,change:{...create.change,data:{...data,note:'Other'}}}));
 });
+
+// Exercise the real handler bodies against a small in-memory DB/auth adapter.
+// This is not a deployed Convex runtime or a test of transaction atomicity.
+function loadHandler(file){
+ const compiled=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+ const module={exports:{}};
+ const localRequire=name=>name==='./model'?{query:x=>x,mutation:x=>x}:name.startsWith('.')?load(path.resolve(path.dirname(file),name+'.ts')):require(name);
+ new Function('require','module','exports',compiled)(localRequire,module,module.exports);
+ return module.exports;
+}
+const handlers=loadHandler(path.resolve(__dirname,'../convex/expenseSync.ts'));
+function memoryDb(){
+ const tables={expenseRecords:[],expenseOperations:[]};
+ let seq=0;
+ return {
+   query(table){
+     let matches=tables[table];
+     const chain={
+       withIndex(_index,select){
+         const q={eq(k,v){matches=matches.filter(row=>row[k]===v);return q;},gte(k,v){matches=matches.filter(row=>row[k]>=v);return q;},lte(k,v){matches=matches.filter(row=>row[k]<=v);return q;}};
+         select(q);return chain;
+       },
+       order(){return chain;},
+       async unique(){if(matches.length>1)throw Error('Not unique');return matches[0]??null;},
+       async paginate(opts){return {page:matches.slice(0,opts.numItems),isDone:matches.length<=opts.numItems,continueCursor:''};},
+     };
+     return chain;
+   },
+   async insert(table,fields){const _id=String(++seq);tables[table].push({_id,...fields});return _id;},
+   async patch(id,fields){const row=tables.expenseRecords.find(row=>row._id===id);if(!row)throw Error('Missing row');Object.assign(row,fields);},
+ };
+}
+const ctx=(db,identity)=>({db,auth:{getUserIdentity:async()=>identity?{tokenIdentifier:identity}:null}});
+test('public cloud handlers reject anonymous requests and isolate owners',async()=>{
+ const db=memoryDb(),anon=ctx(db,null),a=ctx(db,'issuer|alice'),b=ctx(db,'issuer|bob');
+ const paginationOpts={numItems:50,cursor:null};
+ await assert.rejects(handlers.apply.handler(anon,{operation:create}),/UNAUTHENTICATED/);
+ await assert.rejects(handlers.get.handler(anon,{id}),/UNAUTHENTICATED/);
+ await assert.rejects(handlers.snapshot.handler(anon,{paginationOpts}),/UNAUTHENTICATED/);
+ await assert.rejects(handlers.listByDate.handler(anon,{start:'2026-12-01',end:'2026-12-31',paginationOpts}),/UNAUTHENTICATED/);
+ assert.deepEqual(await handlers.apply.handler(a,{operation:create}),{status:'applied',version:1});
+ assert.equal(await handlers.get.handler(b,{id}),null);
+ assert.deepEqual((await handlers.snapshot.handler(b,{paginationOpts})).page,[]);
+ assert.deepEqual((await handlers.listByDate.handler(b,{start:'2026-12-01',end:'2026-12-31',paginationOpts})).page,[]);
+ assert.deepEqual(await handlers.apply.handler(b,{operation:{...create,expectedVersion:1}}),{status:'conflict',current:null});
+ assert.deepEqual(await handlers.apply.handler(b,{operation:{...create,change:{...create.change,data:{...data,amountCents:100}}}}),{status:'applied',version:1});
+ assert.equal((await handlers.get.handler(a,{id})).data.amountCents,2550);
+ assert.equal((await handlers.get.handler(b,{id})).data.amountCents,100);
+});
+test('handler acknowledges duplicate operations and preserves conflict versions',async()=>{
+ const db=memoryDb(),a=ctx(db,'issuer|alice'),paginationOpts={numItems:50,cursor:null};
+ assert.deepEqual(await handlers.apply.handler(a,{operation:create}),{status:'applied',version:1});
+ assert.deepEqual(await handlers.apply.handler(a,{operation:create}),{status:'applied',version:1});
+ await assert.rejects(handlers.apply.handler(a,{operation:{...create,change:{...create.change,data:{...data,amountCents:100}}}}),/OPERATION_ID_REUSED/);
+ const deleteOp={id,operationId:'12345678-1234-4234-8234-123456789eee',expectedVersion:1,change:{kind:'delete'}};
+ assert.deepEqual(await handlers.apply.handler(a,{operation:deleteOp}),{status:'applied',version:2});
+ assert.deepEqual(await handlers.apply.handler(a,{operation:create}),{status:'applied',version:1});
+ assert.equal((await handlers.get.handler(a,{id})).data,null);
+ assert.deepEqual((await handlers.listByDate.handler(a,{start:'2026-12-01',end:'2026-12-31',paginationOpts})).page,[]);
+ assert.equal((await handlers.snapshot.handler(a,{paginationOpts})).page[0].version,2);
+ const stale={...create,operationId:'12345678-1234-4234-8234-123456789fff',expectedVersion:1};
+ assert.equal((await handlers.apply.handler(a,{operation:stale})).status,'conflict');
+});
