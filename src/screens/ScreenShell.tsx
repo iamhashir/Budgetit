@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useKeyboardVisible } from '../hooks/useKeyboardVisible';
+import { EntryBackdrop } from '../ui/surfaces/EntryBackdrop';
 import { LiquidPressable } from '../ui/motion';
 import { SafeAreaView,useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -32,7 +33,7 @@ export function ScreenShell({ title, children, compact = false, onBack, standalo
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <LinearGradient
+      {responsiveEntry?<EntryBackdrop/>:<><LinearGradient
         colors={colors.backgroundGradient}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
@@ -54,7 +55,7 @@ export function ScreenShell({ title, children, compact = false, onBack, standalo
             { backgroundColor: colors.glowPink },
           ]}
         />
-      </View>
+      </View></>}
 
       <SafeAreaView edges={standalone ? ['top','left','right','bottom'] : ['top', 'left', 'right']} style={styles.safeArea}>
         <View style={[styles.content,{paddingBottom:bottomPadding}]}>

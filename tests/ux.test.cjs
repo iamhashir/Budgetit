@@ -82,3 +82,21 @@ test('category tile width uses the same slots regardless of final row count',()=
    assert.ok(Math.abs(l.categoryWidth*l.columns+l.columnGap*(l.columns-1)-width)<0.001);
  }
 });
+
+test('glass foreground has opaque bases and readable text on gradient stops',()=>{
+ const {semanticColors}=load(path.resolve(__dirname,'../src/theme/tokens/semantic.ts'));
+ function luminance(hex){
+   assert.match(hex,/^#[0-9a-f]{6}$/i);
+   const [r,g,b]=[1,3,5].map(i=>{const n=parseInt(hex.slice(i,i+2),16)/255;return n<=0.04045?n/12.92:((n+0.055)/1.055)**2.4;});
+   return .2126*r+.7152*g+.0722*b;
+ }
+ function ratio(a,b){const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
+ for(const colors of Object.values(semanticColors)){
+   const m=colors.material;
+   for(const fill of [m.base,...m.raised,...m.selected,...m.nav]){
+      assert.ok(ratio(colors.text,fill)>=4.5);
+      assert.ok(ratio(colors.mutedText,fill)>=4.5);
+   }
+   for(const bg of m.backdrop)assert.ok(ratio(m.edge,bg)>=2);
+ }
+});

@@ -20,6 +20,14 @@ export const components = {
       },
     },
   },
+  material: {
+    elevation:3,
+    shadowY:3,
+    shadowRadius:8,
+    shadowOpacity:0.22,
+    edgeWidth:borderWidths.hairline,
+    ambientStops:[0,0.32,0.7] as const,
+  },
   entry: {
     maxWidth: 560,
     sectionGap: { compact: spacing.sm, regular: spacing.md, expanded: spacing.lg },

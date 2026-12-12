@@ -1,7 +1,9 @@
 import { primitiveColors as c } from './primitives';
+import { glassMaterials } from './material';
 
 export const semanticColors = {
   light: {
+    material:glassMaterials.light,
     background: c.plum100,
     backgroundGradient: [c.plum50, c.plum150, c.lightBackgroundEnd] as const,
     surface: c.white,
@@ -39,6 +41,7 @@ export const semanticColors = {
     transparent: c.transparent,
   },
   dark: {
+    material:glassMaterials.dark,
     background: c.plum950,
     backgroundGradient: [
       c.darkBackgroundStart,

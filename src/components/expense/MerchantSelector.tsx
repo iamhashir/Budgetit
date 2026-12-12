@@ -5,6 +5,7 @@ import { merchant,type MerchantSuggestion } from '../../../shared/merchant';
 import { addMerchant,getMerchants } from '../../repositories/merchantRepository';
 import { expenseRepository } from '../../repositories/expenseRepository';
 import { components,borderWidths,radii,spacing,useDesignSystem } from '../../theme';
+import { GlassFinish,glassSurface } from '../../ui/surfaces/GlassFinish';
 import { LiquidPressable,successFeedback } from '../../ui/motion';
 
 export function MerchantSelector({sectionGap,value,disabled,onSelect,onBusy}:{sectionGap:number;value:string;disabled:boolean;onSelect:(entry:MerchantSuggestion|null)=>void;onBusy:(busy:boolean)=>void}){
@@ -50,7 +51,8 @@ export function MerchantSelector({sectionGap,value,disabled,onSelect,onBusy}:{se
       <Text accessibilityRole="header" style={{flex:1,color:colors.text,fontSize:components.entry.merchant.headingSize,fontWeight:'800'}}>Where did you spend?</Text>
       <LiquidPressable profile="subtle" disabled={blocked} accessibilityRole="button" accessibilityLabel="Skip merchant" onPress={()=>{if(lock.current||blocked)return;Keyboard.dismiss();onSelect(null);}} style={styles.skip}><Text style={{color:colors.mutedText,fontWeight:'700'}}>Skip</Text><Ionicons name="arrow-forward" size={components.entry.summary.editIconSize} color={colors.mutedText}/></LiquidPressable>
     </View>
-    <View style={[styles.search,{borderColor:colors.border,backgroundColor:colors.surfaceGlassStrong}]}>
+    <View style={[styles.search,glassSurface(colors.material,radii.md)]}>
+      <GlassFinish radius={radii.md}/>
       <Ionicons name="search-outline" size={components.entry.field.iconSize} color={colors.mutedText}/>
       <TextInput value={query} onChangeText={setQuery} maxLength={80} editable={!blocked} autoCorrect={false}
         accessibilityLabel="Search or add merchant" placeholder="Search or add merchant" placeholderTextColor={colors.mutedText}
@@ -58,11 +60,13 @@ export function MerchantSelector({sectionGap,value,disabled,onSelect,onBusy}:{se
         style={{flex:1,minWidth:0,minHeight:components.entry.field.minHeight,color:colors.text,fontSize:components.entry.merchant.inputSize,paddingVertical:spacing.xs}}/>
       {query!==''&&<LiquidPressable profile="subtle" accessibilityRole="button" accessibilityLabel="Clear search" disabled={blocked} onPress={()=>setQuery('')} style={styles.clear}><Ionicons name="close-circle" size={components.entry.field.iconSize} color={colors.mutedText}/></LiquidPressable>}
     </View>
-    {candidate&&!match&&<LiquidPressable profile="capsule" disabled={blocked} accessibilityRole="button" onPress={()=>void choose(candidate)} style={[styles.row,{backgroundColor:colors.primarySoft,borderColor:colors.primary}]}>
+    {candidate&&!match&&<LiquidPressable profile="capsule" disabled={blocked} accessibilityRole="button" onPress={()=>void choose(candidate)} style={[styles.row,glassSurface(colors.material,radii.md,colors.primary)]}>
+      <GlassFinish radius={radii.md} selected/>
       <Ionicons name="add-circle-outline" size={components.entry.merchant.headingSize} color={colors.primary}/><Text style={{flex:1,color:colors.text,fontWeight:'800'}}>Add {candidate.name}</Text>
     </LiquidPressable>}
     {visibleEntries.length>0&&<Text style={{color:colors.mutedText,fontSize:components.entry.summary.labelSize,fontWeight:'700'}}>{search?'Matches':'Recently used'}</Text>}
-    {visibleEntries.map(entry=><LiquidPressable key={entry.key} profile="standard" highlightRadius={radii.md} disabled={blocked} accessibilityRole="button" accessibilityState={{selected:merchant(value)?.key===entry.key}} onPress={()=>void choose(entry)} style={[styles.row,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>
+    {visibleEntries.map(entry=><LiquidPressable key={entry.key} profile="standard" highlightRadius={radii.md} disabled={blocked} accessibilityRole="button" accessibilityState={{selected:merchant(value)?.key===entry.key}} onPress={()=>void choose(entry)} style={[styles.row,glassSurface(colors.material,radii.md)]}>
+      <GlassFinish radius={radii.md} selected={merchant(value)?.key===entry.key}/>
       <View style={[styles.icon,{backgroundColor:colors.primarySoft}]}><Ionicons name="storefront-outline" size={components.entry.field.iconSize} color={colors.primary}/></View>
       <View style={{flex:1,minWidth:0,gap:spacing.xxs}}><Text style={{color:colors.text,fontSize:components.entry.field.fontSize,fontWeight:'800'}}>{entry.name}</Text>{entry.category&&<Text style={{color:colors.mutedText,fontSize:components.entry.summary.labelSize}}>{entry.category}</Text>}</View>
       <Ionicons name={merchant(value)?.key===entry.key?'checkmark-circle':'chevron-forward'} color={colors.mutedText} size={components.entry.field.iconSize}/>
