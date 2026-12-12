@@ -26,7 +26,7 @@ export function useExpenseActions() {
     lock.current=true;setBusy(true);setError('');
     try{
       const fresh=await expenseRepository.getById(detail.id);
-      if(!fresh||!await expenseRepository.delete(fresh.id))throw new Error('Missing expense');
+      if(!fresh||fresh.updatedAt!==detail.updatedAt||!await expenseRepository.delete(fresh.id,fresh.updatedAt))throw new Error('Missing expense');
       setUndo(fresh);setVisible(false);successFeedback();
     }catch{setError('Unable to delete expense. Try again.');}
     finally{lock.current=false;setBusy(false);}

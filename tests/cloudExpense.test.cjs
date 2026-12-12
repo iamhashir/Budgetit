@@ -38,7 +38,7 @@ test('canonical operation fingerprint input distinguishes changed payload and ba
 // This is not a deployed Convex runtime or a test of transaction atomicity.
 const handlers=load(path.resolve(__dirname,'../convex/expenseSync.ts'),{'./model':{query:x=>x,mutation:x=>x}});
 function memoryDb(){
- const tables={expenseRecords:[],expenseOperations:[]};
+ const tables={expenseRecords:[],expenseOperations:[],expenseSyncState:[]};
  let seq=0;
  return {
    query(table){
@@ -55,28 +55,30 @@ function memoryDb(){
      return chain;
    },
    async insert(table,fields){const _id=String(++seq);tables[table].push({_id,...fields});return _id;},
-   async patch(id,fields){const row=tables.expenseRecords.find(row=>row._id===id);if(!row)throw Error('Missing row');Object.assign(row,fields);},
+   async patch(id,fields){const row=Object.values(tables).flat().find(row=>row._id===id);if(!row)throw Error('Missing row');Object.assign(row,fields);},
  };
 }
-const ctx=(db,identity)=>({db,auth:{getUserIdentity:async()=>identity?{tokenIdentifier:identity}:null}});
-test('public cloud handlers reject anonymous requests and isolate owners',async()=>{
- const db=memoryDb(),anon=ctx(db,null),a=ctx(db,'issuer|alice'),b=ctx(db,'issuer|bob');
- const paginationOpts={numItems:50,cursor:null};
- await assert.rejects(handlers.apply.handler(anon,{operation:create}),/UNAUTHENTICATED/);
- await assert.rejects(handlers.get.handler(anon,{id}),/UNAUTHENTICATED/);
- await assert.rejects(handlers.snapshot.handler(anon,{paginationOpts}),/UNAUTHENTICATED/);
- await assert.rejects(handlers.listByDate.handler(anon,{start:'2026-12-01',end:'2026-12-31',paginationOpts}),/UNAUTHENTICATED/);
+const ctx=db=>({db});
+test('demo API is disabled by default; enabled devices share one workspace',async()=>{
+ const db=memoryDb(),a=ctx(db),b=ctx(db),paginationOpts={numItems:50,cursor:null};
+ delete process.env.BUDGETIT_ENABLE_UNAUTHENTICATED_DEMO;
+ await assert.rejects(handlers.apply.handler(a,{operation:create}),/DEMO_SYNC_DISABLED/);
+ await assert.rejects(handlers.get.handler(a,{id}),/DEMO_SYNC_DISABLED/);
+ await assert.rejects(handlers.snapshot.handler(a,{paginationOpts}),/DEMO_SYNC_DISABLED/);
+ await assert.rejects(handlers.listByDate.handler(a,{start:'2026-12-01',end:'2026-12-31',paginationOpts}),/DEMO_SYNC_DISABLED/);
+ await assert.rejects(handlers.revision.handler(a,{}),/DEMO_SYNC_DISABLED/);
+ process.env.BUDGETIT_ENABLE_UNAUTHENTICATED_DEMO='1';
+ await db.insert('expenseRecords',{owner:'legacy-owner',localId:id,version:99,createdAt:time,updatedAt:time,date:data.date,data});
+ assert.equal(await handlers.get.handler(a,{id}),null);
+ assert.equal(await handlers.revision.handler(a,{}),0);
  assert.deepEqual(await handlers.apply.handler(a,{operation:create}),{status:'applied',version:1});
- assert.equal(await handlers.get.handler(b,{id}),null);
- assert.deepEqual((await handlers.snapshot.handler(b,{paginationOpts})).page,[]);
- assert.deepEqual((await handlers.listByDate.handler(b,{start:'2026-12-01',end:'2026-12-31',paginationOpts})).page,[]);
- assert.deepEqual(await handlers.apply.handler(b,{operation:{...create,expectedVersion:1}}),{status:'conflict',current:null});
- assert.deepEqual(await handlers.apply.handler(b,{operation:{...create,change:{...create.change,data:{...data,amountCents:100}}}}),{status:'applied',version:1});
- assert.equal((await handlers.get.handler(a,{id})).data.amountCents,2550);
- assert.equal((await handlers.get.handler(b,{id})).data.amountCents,100);
+ assert.equal((await handlers.get.handler(b,{id})).data.amountCents,2550);
+ assert.equal((await handlers.snapshot.handler(b,{paginationOpts})).page.length,1);
+ assert.equal(await handlers.revision.handler(b,{}),1);
 });
 test('handler acknowledges duplicate operations and preserves conflict versions',async()=>{
- const db=memoryDb(),a=ctx(db,'issuer|alice'),paginationOpts={numItems:50,cursor:null};
+ process.env.BUDGETIT_ENABLE_UNAUTHENTICATED_DEMO='1';
+ const db=memoryDb(),a=ctx(db),paginationOpts={numItems:50,cursor:null};
  assert.deepEqual(await handlers.apply.handler(a,{operation:create}),{status:'applied',version:1});
  assert.deepEqual(await handlers.apply.handler(a,{operation:create}),{status:'applied',version:1});
  await assert.rejects(handlers.apply.handler(a,{operation:{...create,change:{...create.change,data:{...data,amountCents:100}}}}),/OPERATION_ID_REUSED/);
@@ -84,6 +86,7 @@ test('handler acknowledges duplicate operations and preserves conflict versions'
  assert.deepEqual(await handlers.apply.handler(a,{operation:deleteOp}),{status:'applied',version:2});
  assert.deepEqual(await handlers.apply.handler(a,{operation:create}),{status:'applied',version:1});
  assert.equal((await handlers.get.handler(a,{id})).data,null);
+ assert.equal(await handlers.revision.handler(a,{}),2);
  assert.deepEqual((await handlers.listByDate.handler(a,{start:'2026-12-01',end:'2026-12-31',paginationOpts})).page,[]);
  assert.equal((await handlers.snapshot.handler(a,{paginationOpts})).page[0].version,2);
  const stale={...create,operationId:'12345678-1234-4234-8234-123456789fff',expectedVersion:1};
@@ -91,7 +94,8 @@ test('handler acknowledges duplicate operations and preserves conflict versions'
 });
 
 test('pagination limits are server owned and invalid ranges are rejected',async()=>{
- const db=memoryDb(),a=ctx(db,'issuer|alice');
+ process.env.BUDGETIT_ENABLE_UNAUTHENTICATED_DEMO='1';
+ const db=memoryDb(),a=ctx(db);
  await handlers.apply.handler(a,{operation:create});
  const paginationOpts={numItems:50,cursor:null,maximumRowsRead:9999999,maximumBytesRead:9999999};
  assert.equal((await handlers.snapshot.handler(a,{paginationOpts})).page.length,1);

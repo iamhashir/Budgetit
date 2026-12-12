@@ -4,10 +4,10 @@ import { mutation,query,type QueryCtx,type MutationCtx,type ExpenseDoc } from '.
 import { expenseChangeValidator } from './validators';
 import { canonicalChange,nextCloudRecord,validateDateRange,validateExpenseChange,validateUUID,type ApplyExpenseResult,type CloudExpenseRecord } from '../shared/cloudExpense';
 
-async function owner(ctx:QueryCtx|MutationCtx):Promise<string>{
-  const identity=await ctx.auth.getUserIdentity();
-  if(!identity)throw new ConvexError('UNAUTHENTICATED');
-  return identity.tokenIdentifier;
+// A fixed shared test workspace, never an identity supplied by the caller.
+function owner():string {
+  if(process.env.BUDGETIT_ENABLE_UNAUTHENTICATED_DEMO!=='1')throw new ConvexError('DEMO_SYNC_DISABLED');
+  return 'budgetit-demo-v1';
 }
 function record(doc:ExpenseDoc):CloudExpenseRecord{
   return {id:doc.localId,version:doc.version,createdAt:doc.createdAt,updatedAt:doc.updatedAt,data:doc.data};
@@ -25,22 +25,22 @@ function boundedPage(options:PaginationOptions):PaginationOptions {
   return {...options,maximumRowsRead:1000,maximumBytesRead:1_000_000};
 }
 
-// Reactive and bounded month/date-range subscription; no anonymous reads.
+// Reactive and bounded month/date-range subscription; enabled only on an explicitly configured test deployment.
 export const listByDate=query({
   args:{start:v.string(),end:v.string(),paginationOpts:paginationOptsValidator},
   handler:async(ctx,{start,end,paginationOpts})=>{
-    const user=await owner(ctx);
+    const user=owner();
     validateDateRange(start,end);
     const page=await ctx.db.query('expenseRecords').withIndex('by_owner_date',q=>q.eq('owner',user).gte('date',start).lte('date',end)).order('desc').paginate(boundedPage(paginationOpts));
     return {...page,page:page.page.map(record)};
   },
 });
-// Full account snapshot, including content-free tombstones, for future reconciliation.
+// Full demo workspace snapshot, including content-free tombstones, for future reconciliation.
 // This is a paginated snapshot, not an incremental change feed.
 export const snapshot=query({
   args:{paginationOpts:paginationOptsValidator},
   handler:async(ctx,{paginationOpts})=>{
-    const user=await owner(ctx);
+    const user=owner();
     const page=await ctx.db.query('expenseRecords').withIndex('by_owner_id',q=>q.eq('owner',user)).paginate(boundedPage(paginationOpts));
     return {...page,page:page.page.map(record)};
   },
@@ -48,7 +48,7 @@ export const snapshot=query({
 export const get=query({
   args:{id:v.string()},
   handler:async(ctx,{id})=>{
-    const user=await owner(ctx);validateUUID(id);
+    const user=owner();validateUUID(id);
     const doc=await find(ctx,user,id);
     return doc?record(doc):null;
   },
@@ -59,7 +59,7 @@ export const get=query({
 export const apply=mutation({
   args:{operation:expenseChangeValidator},
   handler:async(ctx,{operation}):Promise<ApplyExpenseResult>=>{
-    const user=await owner(ctx);
+    const user=owner();
     validateExpenseChange(operation);
     const digest=await fingerprint(canonicalChange(operation));
     const receipt=await ctx.db.query('expenseOperations').withIndex('by_owner_operation',q=>q.eq('owner',user).eq('operationId',operation.operationId)).unique();
@@ -75,6 +75,19 @@ export const apply=mutation({
     if(doc)await ctx.db.patch(doc._id,fields);
     else await ctx.db.insert('expenseRecords',{owner:user,localId:next.id,...fields});
     await ctx.db.insert('expenseOperations',{owner:user,operationId:operation.operationId,fingerprint:digest,version:next.version});
+    const state=await ctx.db.query('expenseSyncState').withIndex('by_owner',q=>q.eq('owner',user)).unique();
+    if(state)await ctx.db.patch(state._id,{revision:state.revision+1});
+    else await ctx.db.insert('expenseSyncState',{owner:user,revision:1});
     return {status:'applied',version:next.version};
+  },
+});
+
+ // A small reactive invalidation signal avoids subscribing to an unbounded expense list.
+export const revision=query({
+  args:{},
+  handler:async(ctx)=>{
+    const user=owner();
+    const state=await ctx.db.query('expenseSyncState').withIndex('by_owner',q=>q.eq('owner',user)).unique();
+    return state?.revision??0;
   },
 });

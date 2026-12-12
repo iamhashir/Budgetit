@@ -50,7 +50,7 @@ export function ExpenseForm({ initial, repeat=false, onSaved }: { initial?: Expe
     try{
       const input={amountCents,currency:'AED' as const,category,date,note:note.trim()};
       if(initial&&!repeat){
-        if(!await expenseRepository.update(initial.id,input)) throw new Error('Missing expense');
+        if(!await expenseRepository.update(initial.id,input,initial.updatedAt)) throw new Error('Missing expense');
         successFeedback();
         onSaved?.();
         return;

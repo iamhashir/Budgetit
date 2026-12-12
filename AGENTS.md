@@ -41,12 +41,12 @@ These rules apply to all development in this repository. Read them before changi
 
 ## Cloud synchronization boundaries
 
-- Treat SQLite as the active local working copy; do not upload, migrate or erase existing expenses without explicit authenticated opt-in and a tested recovery plan. Preserve unsaved drafts locally.
-- Cloud public functions derive ownership solely from verified Convex identity; never accept a client-supplied owner. Keep legacy disabled endpoints closed. Use stable UUIDs, integer fils, runtime validation, indexed bounded reads and typed contracts.
-- Cloud writes must be idempotent by owner/operation ID and use expected server versions. Conflicts require explicit reconciliation, not silent last-write-wins. Preserve content-free tombstones until a retention protocol is designed. Never expire receipts while clients may retry them.
-- Do not activate cloud queries in screens until authenticated account-scoped local storage, durable outbox, migration and sign-out isolation are implemented and tested. Never embed deployment keys or credentials in mobile builds. No production deployment without authorization.
+- The normal offline database remains private and unchanged. The login-free demo is an explicitly approved exception for isolated test deployments and synthetic expenses only. Enable it independently at build time and on the server; never enable anonymous synchronization on production or import existing local financial data.
+- Demo clients share one fixed server-owned workspace. Legacy endpoints stay closed and legacy records remain separate. Use stable UUIDs, integer fils, indexed bounded reads and runtime validation. No deployment keys in mobile builds.
+- Keep local mutations and durable outbox entries atomic; remote changes never enqueue new writes. Use idempotent operations, expected versions and content-free tombstones. Preserve conflicts locally, block only the affected record, and never silently overwrite pending edits.
+- Real private sync requires authenticated account isolation, conflict recovery and explicit import. No production deployment without authorization.
 
 ## Code economy
 
 - Prefer native library APIs and inferred types over handwritten adapters. Add wrappers only for shared behavior, security, or a stable boundary. Keep a single source for business validation, constants, and test infrastructure.
-- Remove unused modules rather than implementing speculative layers; retain meaningful security checks, tests and readable boundaries. Measure reductions without counting generated code or compressing formatting. Use direct Convex hooks with typed references when authenticated sync is activated; skip subscriptions while disabled and remount on account changes.
+- Remove unused modules rather than implementing speculative layers; retain meaningful security checks, tests and readable boundaries. Measure reductions without counting generated code or compressing formatting. Use direct Convex hooks with typed references when appropriate; skip subscriptions while disabled and isolate each deployment's local data.

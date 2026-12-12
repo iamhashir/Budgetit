@@ -10,4 +10,5 @@ export const expenseApi={
   snapshot:reference('snapshot'),
   get:reference('get'),
   apply:reference('apply'),
+  revision:reference('revision'),
 };

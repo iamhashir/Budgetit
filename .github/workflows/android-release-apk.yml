@@ -23,7 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      EXPO_PUBLIC_CONVEX_URL: https://hidden-lark-330.convex.cloud
+      EXPO_PUBLIC_CONVEX_URL: ${{ vars.BUDGETIT_DEMO_CONVEX_URL || 'https://hidden-lark-330.convex.cloud' }}
+      EXPO_PUBLIC_BUDGETIT_DEMO_SYNC: ${{ vars.BUDGETIT_DEMO_SYNC == '1' && vars.BUDGETIT_DEMO_CONVEX_URL != '' && '1' || '0' }}
 
     steps:
       - name: Checkout repository

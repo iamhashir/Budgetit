@@ -1,15 +1,31 @@
 import { enqueueDraft } from './draftRepository';
 import { randomUUID } from 'expo-crypto';
+import type { SQLiteDatabase } from 'expo-sqlite';
 import { getDatabase } from '../database/client';
 import { validateExpense, type Expense, type ExpenseInput } from '../database/schema';
+import { enqueueCloudChange } from './cloudOutbox';
 
 const columns = 'id, amount_cents AS amountCents, currency, category, expense_date AS date, note, created_at AS createdAt, updated_at AS updatedAt';
+const insertSql='INSERT INTO expenses (id, amount_cents, currency, category, expense_date, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)';
 
 let revision = 0;
 const listeners = new Set<() => void>();
 function notifyChanged() {
   revision++;
   for (const listener of listeners) listener();
+}
+async function insert(db:SQLiteDatabase,expense:Expense){
+  await db.runAsync(insertSql,expense.id,expense.amountCents,expense.currency,expense.category,expense.date,expense.note,expense.createdAt,expense.updatedAt);
+  const {id,createdAt,updatedAt:_updatedAt,...data}=expense;
+  await enqueueCloudChange(db,id,{kind:'put',data,createdAt});
+}
+async function write<T>(operation:(tx:SQLiteDatabase)=>Promise<T>):Promise<T>{
+  const db=await getDatabase();
+  let result:{value:T}|undefined;
+  await db.withExclusiveTransactionAsync(async tx=>{result={value:await operation(tx)};});
+  if(!result)throw new Error('Expense transaction incomplete');
+  notifyChanged();
+  return result.value;
 }
 
 export const expenseRepository = {
@@ -18,6 +34,7 @@ export const expenseRepository = {
     return () => { listeners.delete(listener); };
   },
   getRevision(): number { return revision; },
+  invalidate:notifyChanged,
   async getForDateRange(start: string, end: string): Promise<Expense[]> {
     const db = await getDatabase();
     return db.getAllAsync<Expense>(
@@ -31,21 +48,14 @@ export const expenseRepository = {
   },
   async add(input: ExpenseInput, clearDraft=false): Promise<Expense> {
     validateExpense(input);
-    const db = await getDatabase();
     const now = new Date().toISOString();
     const expense: Expense = { ...input, id: randomUUID(), createdAt: now, updatedAt: now };
-    const sql='INSERT INTO expenses (id, amount_cents, currency, category, expense_date, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)';
-    const args=[expense.id, expense.amountCents, expense.currency, expense.category, expense.date, expense.note, now, now] as const;
-    if(clearDraft){
-      await enqueueDraft(async()=>{
-        await db.withExclusiveTransactionAsync(async transaction=>{
-          await transaction.runAsync(sql,...args);
-          await transaction.runAsync('DELETE FROM expense_draft WHERE id=1');
-        });
-      });
-    }else await db.runAsync(sql,...args);
-    notifyChanged();
-    return expense;
+    const save=()=>write(async tx=>{
+      await insert(tx,expense);
+      if(clearDraft)await tx.runAsync('DELETE FROM expense_draft WHERE id=1');
+      return expense;
+    });
+    return clearDraft?enqueueDraft(save):save();
   },
   async getAll(): Promise<Expense[]> {
     const db = await getDatabase();
@@ -55,30 +65,28 @@ export const expenseRepository = {
     const db = await getDatabase();
     return db.getFirstAsync<Expense>(`SELECT ${columns} FROM expenses WHERE id = ?`, id);
   },
-  async update(id: string, input: ExpenseInput): Promise<boolean> {
+  async update(id: string, input: ExpenseInput, expectedUpdatedAt?:string): Promise<boolean> {
     validateExpense(input);
-    const db = await getDatabase();
-    const result = await db.runAsync(
-      'UPDATE expenses SET amount_cents = ?, currency = ?, category = ?, expense_date = ?, note = ?, updated_at = ? WHERE id = ?',
-      input.amountCents, input.currency, input.category, input.date, input.note, new Date().toISOString(), id,
-    );
-    if (result.changes > 0) notifyChanged();
-    return result.changes > 0;
+    return write(async tx=>{
+      const current=await tx.getFirstAsync<Expense>(`SELECT ${columns} FROM expenses WHERE id=?`,id);
+      if(!current||(expectedUpdatedAt!==undefined&&current.updatedAt!==expectedUpdatedAt))return false;
+      await tx.runAsync('UPDATE expenses SET amount_cents=?,currency=?,category=?,expense_date=?,note=?,updated_at=? WHERE id=?',
+        input.amountCents,input.currency,input.category,input.date,input.note,new Date().toISOString(),id);
+      await enqueueCloudChange(tx,id,{kind:'put',data:input,createdAt:current.createdAt});
+      return true;
+    });
   },
   async restore(expense: Expense): Promise<void> {
     validateExpense(expense);
-    const db = await getDatabase();
-    // Restore the original identity and timestamps; never overwrite another row.
-    await db.runAsync(
-      'INSERT INTO expenses (id, amount_cents, currency, category, expense_date, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      expense.id, expense.amountCents, expense.currency, expense.category, expense.date, expense.note, expense.createdAt, expense.updatedAt,
-    );
-    notifyChanged();
+    await write(tx=>insert(tx,expense));
   },
-  async delete(id: string): Promise<boolean> {
-    const db = await getDatabase();
-    const result = await db.runAsync('DELETE FROM expenses WHERE id = ?', id);
-    if (result.changes > 0) notifyChanged();
-    return result.changes > 0;
+  async delete(id: string,expectedUpdatedAt?:string): Promise<boolean> {
+    return write(async tx=>{
+      const current=await tx.getFirstAsync<Expense>(`SELECT ${columns} FROM expenses WHERE id=?`,id);
+      if(!current||(expectedUpdatedAt!==undefined&&current.updatedAt!==expectedUpdatedAt))return false;
+      await tx.runAsync('DELETE FROM expenses WHERE id=?',id);
+      await enqueueCloudChange(tx,id,{kind:'delete'});
+      return true;
+    });
   },
 };
