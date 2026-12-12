@@ -23,7 +23,7 @@ export function ExpenseForm({ initial, repeat=false, onSaved }: { initial?: Expe
   const insets=useSafeAreaInsets();
   const {draft,ready,warning,change,resetAfterSave}=useExpenseDraft(initial);
   const {amount,category,date,note,title=''}=draft;
-  const {categories,ready:categoriesReady,error:categoriesError}=useCategories();
+  const {categories,ready:categoriesReady,error:categoriesError,retry:retryCategories}=useCategories();
   const [categoryOpen,setCategoryOpen]=useState(false);
   const [categoryActive,setCategoryActive]=useState(false);
   const [recent,setRecent]=useState<string[]>([]);
@@ -51,7 +51,7 @@ export function ExpenseForm({ initial, repeat=false, onSaved }: { initial?: Expe
   const dateLabel=date===today?'Today':date===yesterdayKey()?'Yesterday':fromDateKey(date).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
   function open(which:'amount'|'date'){if(lock.current||disabled)return;Keyboard.dismiss();tapFeedback();if(which==='amount')amountEditor.open(amount);else {setDateActive(true);setDateOpen(true);}}
   async function save(){
-    if(lock.current||disabled)return;
+    if(lock.current||disabled||!categoriesReady)return;
     if(!selected){setError('Select a category.');return;}
     const amountCents=parseAmountCents(amount);
     if(amountCents===null){setError('Enter a valid positive amount with up to 2 decimal places.');return;}
@@ -76,11 +76,11 @@ export function ExpenseForm({ initial, repeat=false, onSaved }: { initial?: Expe
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS==='ios'?'padding':undefined}>
       <ScrollView style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <AmountInput value={amount} disabled={disabled} open={()=>open('amount')}/>
-        <Text accessibilityRole="header" style={[styles.label,{color:colors.text}]}>Title</Text>
+        <Text accessibilityRole="header" style={[styles.label,{color:colors.text}]}>Title <Text style={{color:colors.mutedText,fontSize:13,fontWeight:"400"}}>· Optional</Text></Text>
         <TextInput value={title} onChangeText={title=>{if(!lock.current)change({title});}} editable={!disabled} maxLength={80}
           accessibilityLabel="Transaction title" placeholder="e.g. Weekly groceries" placeholderTextColor={colors.mutedText}
           underlineColorAndroid="transparent" returnKeyType="done" style={[styles.titleInput,{color:colors.text,backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}/>
-        {categoriesError?<Text accessibilityRole="alert" style={{color:colors.danger}}>Unable to load categories.</Text>:null}
+        {categoriesError?<LiquidPressable profile="subtle" accessibilityRole="button" onPress={retryCategories} style={styles.dateRow}><Text style={{color:colors.danger}}>Unable to load categories · Retry</Text></LiquidPressable>:null}
         <CategorySelector value={selected} categories={categories} disabled={disabled||!categoriesReady} onManage={()=>{Keyboard.dismiss();setCategoryActive(true);setCategoryOpen(true);}} onChange={category=>{if(!lock.current)change({category});}}/>
         <LiquidPressable profile="subtle" haptic="none" highlightRadius={radii.md} disabled={disabled} accessibilityRole="button" accessibilityLabel={`Date, ${dateLabel}, ${date}`} onPress={()=>open('date')} style={[styles.dateRow,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>
           <Ionicons name={'calendar-outline'} size={21} color={colors.primary}/>

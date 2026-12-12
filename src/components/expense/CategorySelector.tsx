@@ -42,7 +42,7 @@ const styles=StyleSheet.create({
  header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:spacing.xs},
  manage:{minHeight:44,flexDirection:'row',alignItems:'center',gap:spacing.xs,paddingHorizontal:spacing.sm,borderRadius:radii.md},
  row:{flexDirection:'row',gap:spacing.sm},
- card:{minHeight:76,borderWidth:1.5,borderRadius:radii.lg,alignItems:'center',justifyContent:'center',gap:spacing.xs,padding:spacing.xs},
- icon:{width:32,height:32,borderRadius:radii.sm,alignItems:'center',justifyContent:'center'},
+ card:{minHeight:68,borderWidth:1.5,borderRadius:radii.lg,alignItems:'center',justifyContent:'center',gap:spacing.xs,padding:spacing.xs},
+ icon:{width:30,height:30,borderRadius:radii.sm,alignItems:'center',justifyContent:'center'},
  check:{position:'absolute',top:6,right:6},
 });

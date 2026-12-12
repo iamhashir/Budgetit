@@ -5,7 +5,7 @@ const {DatabaseSync}=require('node:sqlite');
 const {randomUUID}=require('node:crypto');
 const {load}=require('./loadTypeScript.cjs');
 const source=file=>path.resolve(__dirname,'..',file);
-const {CREATE_EXPENSES_SQL}=load(source('src/database/schema.ts'));
+const {CREATE_EXPENSES_SQL,UPGRADE_V4_SQL}=load(source('src/database/schema.ts'));
 const {CREATE_SYNC_SQL}=load(source('src/database/syncSchema.ts'));
 const {serializeWrite}=load(source('src/database/writeQueue.ts'));
 const data={amountCents:1250,currency:'AED',category:'Food',date:'2026-12-12',note:'Test'};
@@ -15,6 +15,7 @@ function setup(enabled=true){
   sql.exec(CREATE_EXPENSES_SQL);
   if(enabled)sql.exec(CREATE_SYNC_SQL);
   sql.exec('CREATE TABLE expense_draft(id INTEGER PRIMARY KEY); INSERT INTO expense_draft VALUES(1);');
+  sql.exec(UPGRADE_V4_SQL);
   const db={
     async runAsync(q,...args){return sql.prepare(q).run(...args);},
     async getFirstAsync(q,...args){return sql.prepare(q).get(...args)??null;},
@@ -34,7 +35,8 @@ function setup(enabled=true){
     './draftRepository':{enqueueDraft:fn=>fn()},'./cloudOutbox':outbox,
     '../database/writeQueue':{serializeWrite},
   }).expenseRepository;
-  return {db,sql,outbox,repo};
+  const category=load(source('src/repositories/categoryRepository.ts'),{'expo-crypto':{randomUUID},'../convex/config':config,'../database/client':{getDatabase:async()=>db},'../database/writeQueue':{serializeWrite},'./expenseRepository':{expenseRepository:repo}});
+  return {db,sql,outbox,repo,category};
 }
 test('offline mutations persist ordered operations, deletion and undo; remote records do not echo',async()=>{
   const {sql,repo,outbox}=setup();
@@ -97,15 +99,17 @@ test('first cloud startup completes only after the final persisted page, includi
   let pulled=0,merged=0,releaseSecond,secondRequested;
   const second=new Promise(resolve=>{releaseSecond=resolve;});
   const waiting=new Promise(resolve=>{secondRequested=resolve;});
-  const client={watchQuery:()=>({onUpdate:()=>()=>{}}),query:async()=>{
+  const client={watchQuery:()=>({onUpdate:()=>()=>{}}),query:async(name)=>{
+    if(name==='categories')return {page:[],isDone:true,continueCursor:''};
     const index=pulled++;
     if(index===1){secondRequested();await second;}
     return pages[index];
   }};
   const {startCloudSync}=load(source('src/convex/syncWorker.ts'),{
-    './client':{convexClient:client},'./expenseApi':{expenseApi:{snapshot:'snapshot',revision:'revision'}},
+    './client':{convexClient:client},'./expenseApi':{expenseApi:{snapshot:'snapshot',revision:'revision',categories:'categories'}},
     '../database/client':{getDatabase:async()=>db},'../database/writeQueue':{serializeWrite},
     '../repositories/expenseRepository':{expenseRepository:{subscribe:()=>()=>{},invalidate:()=>{}}},
+    '../repositories/categoryRepository':{nextCategoryOperation:async()=>null,acknowledgeCategory:async()=>{},mergeCategoryPage:async()=>{}},
     '../repositories/cloudOutbox':{...outbox,mergeCloudPage:async page=>{merged++;return outbox.mergeCloudPage(page);}},
   });
   let ready;
@@ -149,12 +153,55 @@ test('SQLite v2 migrates existing Other, drafts and cloud queue without losing d
   sql.exec("INSERT INTO cloud_versions VALUES('old',1); INSERT INTO cloud_outbox(operation_id,expense_id,expected_version,payload) VALUES('queued','old',1,'{}');");
   const {migrateDatabase}=load(source('src/database/migrations.ts'));
   await migrateDatabase({execAsync:async q=>sql.exec(q),getFirstAsync:async q=>sql.prepare(q).get()});
-  assert.equal(sql.prepare('PRAGMA user_version').get().user_version,3);
+  assert.equal(sql.prepare('PRAGMA user_version').get().user_version,4);
   assert.equal(sql.prepare('SELECT category FROM expenses WHERE id=?').get('old').category,'Other');
   assert.equal(sql.prepare('SELECT category FROM expense_draft').get().category,'Other');
   assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM cloud_outbox').get().n,1);
   assert.equal(sql.prepare('SELECT version FROM cloud_versions').get().version,1);
-  sql.prepare('INSERT INTO expenses VALUES(?,?,?,?,?,?,?,?)').run('new',200,'AED','Travel','2026-12-12','',time,time);
+  sql.prepare('INSERT INTO expenses(id,amount_cents,currency,category,expense_date,note,created_at,updated_at,title) VALUES(?,?,?,?,?,?,?,?,?)').run('new',200,'AED','Travel','2026-12-12','',time,time,'Trip');
+  assert.equal(sql.prepare('SELECT title FROM expenses WHERE id=?').get('old').title,'');
+  assert.equal(sql.prepare('SELECT title FROM expense_draft').get().title,'');
   assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM expenses').get().n,2);
+ }finally{sql.close();}
+});
+
+test('category management persists unused categories and hides removed categories without deleting history',async()=>{
+ const {sql,repo,category}=setup();
+ try{
+  const expense=await repo.add({...data,title:'Lunch at work'});
+  assert.equal((await repo.getById(expense.id)).title,'Lunch at work');
+  await category.setCategoryEnabled('Travel',true);
+  assert.ok((await category.getActiveCategories()).includes('Travel'));
+  const add=await category.nextCategoryOperation();
+  await category.setCategoryEnabled('Travel',false);
+  await category.acknowledgeCategory(add,1);
+  const remove=await category.nextCategoryOperation();
+  assert.equal(remove.enabled,false);
+  assert.notEqual(remove.operationId,add.operationId);
+  await category.mergeCategoryPage([{name:'Travel',enabled:true,version:2}]);
+  assert.ok(!(await category.getActiveCategories()).includes('Travel'));
+  await category.acknowledgeCategory(remove,3);
+  await category.mergeCategoryPage([{name:'Travel',enabled:true,version:2}]);
+  assert.ok(!(await category.getActiveCategories()).includes('Travel'));
+  await category.mergeCategoryPage([{name:'Travel',enabled:true,version:4}]);
+  assert.ok((await category.getActiveCategories()).includes('Travel'));
+  await category.setCategoryEnabled('Food',false);
+  assert.ok(!(await category.getActiveCategories()).includes('Food'));
+  assert.equal((await repo.getById(expense.id)).category,'Food');
+ }finally{sql.close();}
+});
+test('titles are queued, edited and received from the cloud',async()=>{
+ const {sql,repo,outbox}=setup();
+ try{
+  const expense=await repo.add({...data,title:'Lunch'});
+  const op=await outbox.nextCloudOperation();
+  assert.equal(op.change.data.title,'Lunch');
+  await outbox.acknowledgeCloudOperation(op,1);
+  await repo.update(expense.id,{...data,title:'Team lunch'});
+  const edited=await outbox.nextCloudOperation();
+  assert.equal(edited.change.data.title,'Team lunch');
+  await outbox.acknowledgeCloudOperation(edited,2);
+  await outbox.mergeCloudPage([{id:expense.id,version:3,createdAt:time,updatedAt:time,data:{...data,title:'Client lunch'}}]);
+  assert.equal((await repo.getById(expense.id)).title,'Client lunch');
  }finally{sql.close();}
 });

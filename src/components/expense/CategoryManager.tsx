@@ -41,7 +41,7 @@ export function CategoryManager({visible,categories,close,onClosed,onAdded,onRem
             onSubmitEditing={()=>{if(normalized&&!duplicate)void save(normalized,true);}}
             style={[styles.input,{color:colors.text,borderColor:colors.border}]}/>
           <LiquidPressable profile="capsule" accessibilityRole="button" accessibilityLabel="Add category" disabled={busy||!normalized||duplicate}
-            onPress={()=>{if(normalized)void save(normalized,true);}} style={[styles.add,{backgroundColor:colors.primarySoft,opacity:normalized&&!duplicate?1:0.45}]}>
+            onPress={()=>{if(normalized&&!duplicate)void save(normalized,true);}} style={[styles.add,{backgroundColor:colors.primarySoft,opacity:normalized&&!duplicate?1:0.45}]}>
             <Ionicons name="add" size={24} color={colors.primary}/>
           </LiquidPressable>
         </View>

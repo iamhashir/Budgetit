@@ -6,10 +6,11 @@ export function useCategories(){
   const [categories,setCategories]=useState<string[]>([]);
   const [ready,setReady]=useState(false);
   const [error,setError]=useState(false);
+  const [attempt,setAttempt]=useState(0);
   useEffect(()=>{
     let active=true;
     void getActiveCategories().then(value=>{if(active){setCategories(value);setReady(true);setError(false);}}).catch(()=>{if(active)setError(true);});
     return()=>{active=false;};
-  },[revision]);
-  return {categories,ready,error};
+  },[revision,attempt]);
+  return {categories,ready,error,retry:()=>setAttempt(n=>n+1)};
 }

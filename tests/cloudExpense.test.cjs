@@ -38,7 +38,7 @@ test('canonical operation fingerprint input distinguishes changed payload and ba
 // This is not a deployed Convex runtime or a test of transaction atomicity.
 const handlers=load(path.resolve(__dirname,'../convex/expenseSync.ts'),{'./model':{query:x=>x,mutation:x=>x}});
 function memoryDb(){
- const tables={expenseRecords:[],expenseOperations:[],expenseSyncState:[]};
+ const tables={expenseRecords:[],expenseOperations:[],expenseSyncState:[],categoryPreferences:[]};
  let seq=0;
  return {
    query(table){
@@ -124,4 +124,27 @@ test('custom categories normalize consistently and retain legacy labels',()=>{
  assert.equal(categoryOptions(['Other','Travel'],'Travel').filter(c=>c==='Travel').length,1);
  assert.equal(categoryOptions(['Other']).includes('Other'),true);
  assert.doesNotThrow(()=>validateExpenseChange({...create,change:{...create.change,data:{...data,category:'Travel'}}}));
+});
+
+test('category preferences sync, retain history, and retry idempotently',async()=>{
+ process.env.BUDGETIT_ENABLE_UNAUTHENTICATED_DEMO='1';
+ const a=ctx(memoryDb()),paginationOpts={numItems:50,cursor:null};
+ await handlers.apply.handler(a,{operation:create});
+ const add={name:'Food',enabled:true,operationId:'12345678-1234-4234-8234-123456789aaa'};
+ const remove={...add,enabled:false,operationId:'12345678-1234-4234-8234-123456789bbb'};
+ assert.equal(await handlers.setCategory.handler(a,{operation:add}),1);
+ assert.equal(await handlers.setCategory.handler(a,{operation:remove}),2);
+ assert.equal(await handlers.setCategory.handler(a,{operation:add}),1);
+ assert.deepEqual((await handlers.categories.handler(a,{paginationOpts})).page,[{name:'Food',enabled:false,version:2}]);
+ assert.equal((await handlers.get.handler(a,{id})).data.category,'Food');
+ assert.equal(await handlers.revision.handler(a,{}),3);
+});
+test('title is optional for legacy payloads and fingerprint remains stable',()=>{
+ assert.equal(canonicalChange(create),JSON.stringify([id,0,'put',2550,'AED','Food','2026-12-12','Lunch',time]));
+ const titled={...create,change:{...create.change,data:{...data,title:'Lunch'}}};
+ assert.notEqual(canonicalChange(titled),canonicalChange(create));
+ const first=nextCloudRecord(null,titled,time);
+ const edited=nextCloudRecord(first,{...create,expectedVersion:1},time);
+ assert.equal(edited.data.title,'Lunch');
+ assert.throws(()=>validateExpenseChange({...titled,change:{...titled.change,data:{...data,title:'a'.repeat(81)}}}));
 });
