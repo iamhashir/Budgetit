@@ -19,10 +19,14 @@ export function parseAmountCents(value: string): number | null {
 export function validateExpense(input: ExpenseInput): void {
   if (!Number.isSafeInteger(input.amountCents) || input.amountCents <= 0 || input.amountCents > 100_000_000_000) throw new Error('Invalid amount');
   if (input.currency !== 'AED' || !CATEGORIES.includes(input.category)) throw new Error('Invalid currency or category');
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input.date);
+  validateDateKey(input.date);
+  if (input.note.length > 160) throw new Error('Note too long');
+}
+
+export function validateDateKey(value: string): void {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!match) throw new Error('Invalid date');
   const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
   const date = new Date(Date.UTC(year, month - 1, day));
   if (year < 1900 || date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) throw new Error('Invalid date');
-  if (input.note.length > 160) throw new Error('Note too long');
 }

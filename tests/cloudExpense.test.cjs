@@ -65,7 +65,7 @@ function memoryDb(){
        },
        order(){return chain;},
        async unique(){if(matches.length>1)throw Error('Not unique');return matches[0]??null;},
-       async paginate(opts){return {page:matches.slice(0,opts.numItems),isDone:matches.length<=opts.numItems,continueCursor:''};},
+       async paginate(opts){assert.equal(opts.maximumRowsRead,1000);assert.equal(opts.maximumBytesRead,1_000_000);return {page:matches.slice(0,opts.numItems),isDone:matches.length<=opts.numItems,continueCursor:''};},
      };
      return chain;
    },
@@ -103,4 +103,19 @@ test('handler acknowledges duplicate operations and preserves conflict versions'
  assert.equal((await handlers.snapshot.handler(a,{paginationOpts})).page[0].version,2);
  const stale={...create,operationId:'12345678-1234-4234-8234-123456789fff',expectedVersion:1};
  assert.equal((await handlers.apply.handler(a,{operation:stale})).status,'conflict');
+});
+
+test('pagination limits are server owned and invalid ranges are rejected',async()=>{
+ const db=memoryDb(),a=ctx(db,'issuer|alice');
+ await handlers.apply.handler(a,{operation:create});
+ const paginationOpts={numItems:50,cursor:null,maximumRowsRead:9999999,maximumBytesRead:9999999};
+ assert.equal((await handlers.snapshot.handler(a,{paginationOpts})).page.length,1);
+ assert.equal((await handlers.listByDate.handler(a,{start:'2026-12-01',end:'2026-12-31',paginationOpts})).page.length,1);
+ for(const numItems of [0,-1,101,0.5,NaN,Infinity]){
+  await assert.rejects(handlers.snapshot.handler(a,{paginationOpts:{numItems,cursor:null}}),/INVALID_PAGE_SIZE/);
+ }
+ await assert.rejects(handlers.listByDate.handler(a,{start:'2026-12-31',end:'2026-12-01',paginationOpts}),/Invalid date range/);
+});
+test('lowercase canonical IDs are required',()=>{
+ assert.throws(()=>validateExpenseChange({...create,id:'12345678-1234-4234-8234-123456789ABC'}),/Invalid record or operation ID/);
 });

@@ -1,4 +1,4 @@
-import { validateExpense, type ExpenseInput } from './expense';
+import { validateDateKey, validateExpense, type ExpenseInput } from './expense';
 
 // Shared transport contract. Stable local UUIDs remain the identity across devices.
 export type CloudExpenseRecord = {
@@ -18,16 +18,12 @@ export type ApplyExpenseResult =
   | { status: 'applied'; version: number }
   | { status: 'conflict'; current: CloudExpenseRecord | null };
 
-export function validateDateKey(value:string):void {
-  validateExpense({amountCents:1,currency:'AED',category:'Other',date:value,note:''});
-}
 export function validateDateRange(start:string,end:string):void {
   validateDateKey(start);validateDateKey(end);
   if(start>end)throw new Error('Invalid date range');
 }
 export function validateUUID(value:string):void {
-  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value))throw new Error('Invalid record or operation ID');
-  if(value!==value.toLowerCase())throw new Error('IDs must be lowercase');
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value))throw new Error('Invalid record or operation ID');
 }
 export function validateExpenseChange(input:ExpenseChange):void {
   validateUUID(input.id);validateUUID(input.operationId);
@@ -38,8 +34,8 @@ export function validateExpenseChange(input:ExpenseChange):void {
     if(!Number.isFinite(time.getTime())||time.toISOString()!==input.change.createdAt)throw new Error('Invalid creation timestamp');
   }else if(input.expectedVersion===0)throw new Error('Cannot delete an unversioned record');
 }
+// Call only after validateExpenseChange at the transport boundary.
 export function nextCloudRecord(current:CloudExpenseRecord|null,input:ExpenseChange,now:string):CloudExpenseRecord|null {
-  validateExpenseChange(input);
   if((current?.version??0)!==input.expectedVersion)return null;
   if(current&&current.id!==input.id)throw new Error('Record identity mismatch');
   return {

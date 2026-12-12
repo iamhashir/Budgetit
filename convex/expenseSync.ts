@@ -1,4 +1,4 @@
-import { paginationOptsValidator } from 'convex/server';
+import { paginationOptsValidator, type PaginationOptions } from 'convex/server';
 import { ConvexError,v } from 'convex/values';
 import { mutation,query,type QueryCtx,type MutationCtx,type ExpenseDoc } from './model';
 import { expenseChangeValidator } from './validators';
@@ -19,8 +19,10 @@ async function fingerprint(value:string):Promise<string>{
   const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));
   return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
 }
-function checkPageSize(numItems:number){
-  if(!Number.isSafeInteger(numItems)||numItems<1||numItems>100)throw new ConvexError('INVALID_PAGE_SIZE');
+function boundedPage(options:PaginationOptions):PaginationOptions {
+  if(!Number.isSafeInteger(options.numItems)||options.numItems<1||options.numItems>100)throw new ConvexError('INVALID_PAGE_SIZE');
+  // Preserve reactive pagination cursors, but own both resource limits server-side.
+  return {...options,maximumRowsRead:1000,maximumBytesRead:1_000_000};
 }
 
 // Reactive and bounded month/date-range subscription; no anonymous reads.
@@ -28,8 +30,8 @@ export const listByDate=query({
   args:{start:v.string(),end:v.string(),paginationOpts:paginationOptsValidator},
   handler:async(ctx,{start,end,paginationOpts})=>{
     const user=await owner(ctx);
-    validateDateRange(start,end);checkPageSize(paginationOpts.numItems);
-    const page=await ctx.db.query('expenseRecords').withIndex('by_owner_date',q=>q.eq('owner',user).gte('date',start).lte('date',end)).order('desc').paginate({...paginationOpts,maximumRowsRead:1000});
+    validateDateRange(start,end);
+    const page=await ctx.db.query('expenseRecords').withIndex('by_owner_date',q=>q.eq('owner',user).gte('date',start).lte('date',end)).order('desc').paginate(boundedPage(paginationOpts));
     return {...page,page:page.page.map(record)};
   },
 });
@@ -38,8 +40,8 @@ export const listByDate=query({
 export const snapshot=query({
   args:{paginationOpts:paginationOptsValidator},
   handler:async(ctx,{paginationOpts})=>{
-    const user=await owner(ctx);checkPageSize(paginationOpts.numItems);
-    const page=await ctx.db.query('expenseRecords').withIndex('by_owner_id',q=>q.eq('owner',user)).paginate({...paginationOpts,maximumRowsRead:1000});
+    const user=await owner(ctx);
+    const page=await ctx.db.query('expenseRecords').withIndex('by_owner_id',q=>q.eq('owner',user)).paginate(boundedPage(paginationOpts));
     return {...page,page:page.page.map(record)};
   },
 });
