@@ -42,11 +42,11 @@ export function nextCloudRecord(current:CloudExpenseRecord|null,input:ExpenseCha
     id:input.id,version:input.expectedVersion+1,
     createdAt:current?.createdAt??(input.change.kind==='put'?input.change.createdAt:now),
     updatedAt:now,
-    data:input.change.kind==='put'?input.change.data:null,
+    data:input.change.kind==='put'?{...input.change.data,...(input.change.data.title===undefined&&current?.data?.title!==undefined?{title:current.data.title}:{})}:null,
   };
 }
 // Stable canonical representation used to reject accidental operation-ID reuse.
 export function canonicalChange(input:ExpenseChange):string {
   const c=input.change;
-  return JSON.stringify([input.id,input.expectedVersion,c.kind,...(c.kind==='put'?[c.data.amountCents,c.data.currency,c.data.category,c.data.date,c.data.note,c.createdAt]:[])]);
+  return JSON.stringify([input.id,input.expectedVersion,c.kind,...(c.kind==='put'?[c.data.amountCents,c.data.currency,c.data.category,c.data.date,c.data.note,c.createdAt,...(c.data.title===undefined?[]:[c.data.title])]:[])]);
 }

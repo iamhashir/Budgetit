@@ -13,7 +13,7 @@ export const draftRepository={
   read():Promise<ExpenseDraft|null>{
     return enqueueDraft(async()=>{
       const db=await getDatabase();
-      const draft=await db.getFirstAsync<ExpenseDraft>('SELECT amount, category, date, note FROM expense_draft WHERE id=1');
+      const draft=await db.getFirstAsync<ExpenseDraft>('SELECT amount, category, date, note, title FROM expense_draft WHERE id=1');
       return draft&&validateDraft(draft)?draft:null;
     });
   },
@@ -21,7 +21,7 @@ export const draftRepository={
     return enqueueDraft(async()=>{
       if(!validateDraft(draft))throw new Error('Invalid draft');
       const db=await getDatabase();
-      await serializeWrite(()=>db.runAsync('INSERT INTO expense_draft (id,amount,category,date,note) VALUES (1,?,?,?,?) ON CONFLICT(id) DO UPDATE SET amount=excluded.amount,category=excluded.category,date=excluded.date,note=excluded.note',draft.amount,draft.category,draft.date,draft.note));
+      await serializeWrite(()=>db.runAsync('INSERT INTO expense_draft (id,amount,category,date,note,title) VALUES (1,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET amount=excluded.amount,category=excluded.category,date=excluded.date,note=excluded.note,title=excluded.title',draft.amount,draft.category,draft.date,draft.note,draft.title??''));
     });
   }
 };

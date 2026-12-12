@@ -28,5 +28,6 @@ export default defineSchema({
     fingerprint: v.string(),
     version: v.number(),
   }).index('by_owner_operation', ['owner','operationId']),
+  categoryPreferences: defineTable({owner:v.string(),name:v.string(),enabled:v.boolean(),version:v.number()}).index('by_owner_name',['owner','name']),
   expenseSyncState: defineTable({owner:v.string(),revision:v.number()}).index('by_owner',['owner']),
 });

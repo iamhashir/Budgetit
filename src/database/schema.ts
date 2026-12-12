@@ -1,4 +1,4 @@
-export { CATEGORIES, categoryOptions, normalizeCategory, isValidCategory, type BuiltinCategory, parseAmountCents, validateExpense, type Category, type Expense, type ExpenseInput } from '../../shared/expense';
+export { expenseTitle, isValidTitle, CATEGORIES, categoryOptions, normalizeCategory, isValidCategory, type BuiltinCategory, parseAmountCents, validateExpense, type Category, type Expense, type ExpenseInput } from '../../shared/expense';
 
 export const CREATE_EXPENSES_SQL = `
   CREATE TABLE IF NOT EXISTS expenses (
@@ -12,4 +12,13 @@ export const CREATE_EXPENSES_SQL = `
     updated_at TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS expenses_created_at ON expenses(created_at DESC, id DESC);
+`;
+
+export const UPGRADE_V4_SQL=`
+  ALTER TABLE expenses ADD COLUMN title TEXT NOT NULL DEFAULT '' CHECK(length(title)<=80);
+  ALTER TABLE expense_draft ADD COLUMN title TEXT NOT NULL DEFAULT '' CHECK(length(title)<=80);
+  CREATE TABLE IF NOT EXISTS category_preferences (
+    name TEXT PRIMARY KEY NOT NULL, enabled INTEGER NOT NULL CHECK(enabled IN (0,1)),
+    version INTEGER NOT NULL DEFAULT 0, pending_id TEXT
+  );
 `;
