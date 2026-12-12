@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { LiquidPressable } from '../../ui/motion';
 import { StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { Expense } from '../../database/schema';
+import { expenseTitle,type Expense } from '../../database/schema';
 import { radii, spacing, useDesignSystem } from '../../theme';
 import { categoryColor } from '../../theme/tokens/expense';
 import { categoryIcon } from '../expense/categoryIcons';
@@ -16,7 +16,7 @@ export function ExpenseDetails({ expense, visible, close, onClosed, edit, remove
   useEffect(()=>{if(visible)setConfirm(confirmDelete);},[visible,expense?.id,confirmDelete]);
   const {colors,mode}=useDesignSystem();
   const tint=expense ? categoryColor(mode,expense.category) : colors.primary;
-  return <ExpenseSheet visible={visible && expense!==null} title={expense?.category ?? 'Category'} close={close} onClosed={onClosed} dismissEnabled={!busy}>
+  return <ExpenseSheet visible={visible && expense!==null} title={expense?expenseTitle(expense):'Expense'} close={close} onClosed={onClosed} dismissEnabled={!busy}>
     {expense && <View style={styles.content}>
       <View style={[styles.hero,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.glassBorder}]}>
         <View style={[styles.icon,{backgroundColor:tint+'20'}]}><Ionicons name={categoryIcon(expense.category)} size={30} color={tint}/></View>

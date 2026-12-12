@@ -28,5 +28,8 @@ export default defineSchema({
     fingerprint: v.string(),
     version: v.number(),
   }).index('by_owner_operation', ['owner','operationId']),
+  categoryPreferences: defineTable({owner:v.string(),name:v.string(),enabled:v.boolean(),version:v.number()}).index('by_owner_name',['owner','name']),
+  // Keep the optional legacy category for previous development snapshots; new merchants are global.
+  expenseNames: defineTable({owner:v.string(),category:v.optional(v.string()),key:v.string(),name:v.string()}).index('by_owner_category_key',['owner','category','key']).index('by_owner_key',['owner','key']),
   expenseSyncState: defineTable({owner:v.string(),revision:v.number()}).index('by_owner',['owner']),
 });

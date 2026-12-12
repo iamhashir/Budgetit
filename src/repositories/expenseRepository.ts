@@ -6,8 +6,8 @@ import { validateExpense, type Expense, type ExpenseInput, type Category } from 
 import { serializeWrite } from '../database/writeQueue';
 import { enqueueCloudChange } from './cloudOutbox';
 
-const columns = 'id, amount_cents AS amountCents, currency, category, expense_date AS date, note, created_at AS createdAt, updated_at AS updatedAt';
-const insertSql='INSERT INTO expenses (id, amount_cents, currency, category, expense_date, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)';
+const columns = 'id, amount_cents AS amountCents, currency, category, expense_date AS date, note, created_at AS createdAt, updated_at AS updatedAt, title';
+const insertSql='INSERT INTO expenses (id, amount_cents, currency, category, expense_date, note, created_at, updated_at, title) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)';
 
 let revision = 0;
 const listeners = new Set<() => void>();
@@ -16,7 +16,7 @@ function notifyChanged() {
   for (const listener of listeners) listener();
 }
 async function insert(db:SQLiteDatabase,expense:Expense){
-  await db.runAsync(insertSql,expense.id,expense.amountCents,expense.currency,expense.category,expense.date,expense.note,expense.createdAt,expense.updatedAt);
+  await db.runAsync(insertSql,expense.id,expense.amountCents,expense.currency,expense.category,expense.date,expense.note,expense.createdAt,expense.updatedAt,expense.title??'');
   const {id,createdAt,updatedAt:_updatedAt,...data}=expense;
   await enqueueCloudChange(db,id,{kind:'put',data,createdAt});
 }
@@ -54,7 +54,7 @@ export const expenseRepository = {
   async add(input: ExpenseInput, clearDraft=false): Promise<Expense> {
     validateExpense(input);
     const now = new Date().toISOString();
-    const expense: Expense = { ...input, id: randomUUID(), createdAt: now, updatedAt: now };
+    const expense: Expense = { ...input, title:input.title?.trim()??'', id: randomUUID(), createdAt: now, updatedAt: now };
     const save=()=>write(async tx=>{
       await insert(tx,expense);
       if(clearDraft)await tx.runAsync('DELETE FROM expense_draft WHERE id=1');
@@ -75,9 +75,9 @@ export const expenseRepository = {
     return write(async tx=>{
       const current=await tx.getFirstAsync<Expense>(`SELECT ${columns} FROM expenses WHERE id=?`,id);
       if(!current||(expectedUpdatedAt!==undefined&&current.updatedAt!==expectedUpdatedAt))return false;
-      await tx.runAsync('UPDATE expenses SET amount_cents=?,currency=?,category=?,expense_date=?,note=?,updated_at=? WHERE id=?',
-        input.amountCents,input.currency,input.category,input.date,input.note,new Date().toISOString(),id);
-      await enqueueCloudChange(tx,id,{kind:'put',data:input,createdAt:current.createdAt});
+      await tx.runAsync('UPDATE expenses SET amount_cents=?,currency=?,category=?,expense_date=?,note=?,title=?,updated_at=? WHERE id=?',
+        input.amountCents,input.currency,input.category,input.date,input.note,input.title??current.title??'',new Date().toISOString(),id);
+      await enqueueCloudChange(tx,id,{kind:'put',data:{...input,title:input.title??current.title??''},createdAt:current.createdAt});
       return true;
     });
   },

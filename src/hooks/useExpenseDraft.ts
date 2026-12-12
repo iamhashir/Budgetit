@@ -5,7 +5,7 @@ import type { ExpenseDraft } from '../services/expenseDraft';
 import { draftRepository } from '../repositories/draftRepository';
 
 function initialDraft(expense?:Expense):ExpenseDraft{
-  return {amount:expense?(expense.amountCents/100).toFixed(2):'',category:expense?.category??'Food',date:expense?.date??dateKey(new Date()),note:expense?.note??''};
+  return {amount:expense?(expense.amountCents/100).toFixed(2):'',category:expense?.category??'',date:expense?.date??dateKey(new Date()),note:expense?.note??'',title:expense?.title??''};
 }
 export function useExpenseDraft(initial?:Expense){
   const [draft,setDraft]=useState(()=>initialDraft(initial));
@@ -34,7 +34,7 @@ export function useExpenseDraft(initial?:Expense){
   }
   function resetAfterSave(){
     version.current++;
-    const next={...initialDraft(),category:latest.current.category};
+    const next=initialDraft();
     latest.current=next;setDraft(next);setWarning(false);
   }
   return {draft,ready,warning,change,resetAfterSave};

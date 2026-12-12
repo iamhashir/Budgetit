@@ -3,6 +3,8 @@ import { convexClient } from './client';
 import { expenseApi } from './expenseApi';
 import { getDatabase } from '../database/client';
 import { serializeWrite } from '../database/writeQueue';
+import { nextCategoryOperation,acknowledgeCategory,mergeCategoryPage } from '../repositories/categoryRepository';
+import { nextMerchant,mergeMerchants } from '../repositories/merchantRepository';
 import { expenseRepository } from '../repositories/expenseRepository';
 import { acknowledgeCloudOperation,markCloudConflict,mergeCloudPage,nextCloudOperation } from '../repositories/cloudOutbox';
 
@@ -28,6 +30,34 @@ async function synchronize(){
         console.warn('Budgetit demo sync: an expense has a version conflict; local changes retained.');
       }
       if(i===49)requested=true;
+    }
+    for(let i=0;i<50&&active;i++){
+      const operation=await nextCategoryOperation();
+      if(!operation)break;
+      await acknowledgeCategory(operation,await convexClient.mutation(expenseApi.setCategory,{operation}));
+      if(i===49)requested=true;
+    }
+    let categoryCursor:string|null=null;
+    while(active){
+      const page:FunctionReturnType<typeof expenseApi.categories>=await convexClient.query(expenseApi.categories,{paginationOpts:{cursor:categoryCursor,numItems:50}});
+      await mergeCategoryPage(page.page);
+      if(page.isDone)break;
+      if(page.continueCursor===categoryCursor)throw new Error('Category cursor did not advance');
+      categoryCursor=page.continueCursor;
+    }
+    for(let i=0;i<50&&active;i++){
+      const record=await nextMerchant();
+      if(!record)break;
+      await mergeMerchants([await convexClient.mutation(expenseApi.addName,{record})]);
+      if(i===49)requested=true;
+    }
+    let merchantCursor:string|null=null;
+    while(active){
+      const page:FunctionReturnType<typeof expenseApi.names>=await convexClient.query(expenseApi.names,{paginationOpts:{cursor:merchantCursor,numItems:50}});
+      await mergeMerchants(page.page);
+      if(page.isDone)break;
+      if(page.continueCursor===merchantCursor)throw new Error('Merchant cursor did not advance');
+      merchantCursor=page.continueCursor;
     }
     let cursor:string|null=null;
     while(active){

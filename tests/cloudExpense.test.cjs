@@ -38,7 +38,7 @@ test('canonical operation fingerprint input distinguishes changed payload and ba
 // This is not a deployed Convex runtime or a test of transaction atomicity.
 const handlers=load(path.resolve(__dirname,'../convex/expenseSync.ts'),{'./model':{query:x=>x,mutation:x=>x}});
 function memoryDb(){
- const tables={expenseRecords:[],expenseOperations:[],expenseSyncState:[]};
+ const tables={expenseRecords:[],expenseOperations:[],expenseSyncState:[],categoryPreferences:[],expenseNames:[]};
  let seq=0;
  return {
    query(table){
@@ -49,6 +49,7 @@ function memoryDb(){
          select(q);return chain;
        },
        order(){return chain;},
+       async first(){return matches[0]??null;},
        async unique(){if(matches.length>1)throw Error('Not unique');return matches[0]??null;},
        async paginate(opts){assert.equal(opts.maximumRowsRead,1000);assert.equal(opts.maximumBytesRead,1_000_000);return {page:matches.slice(0,opts.numItems),isDone:matches.length<=opts.numItems,continueCursor:''};},
      };
@@ -124,4 +125,50 @@ test('custom categories normalize consistently and retain legacy labels',()=>{
  assert.equal(categoryOptions(['Other','Travel'],'Travel').filter(c=>c==='Travel').length,1);
  assert.equal(categoryOptions(['Other']).includes('Other'),true);
  assert.doesNotThrow(()=>validateExpenseChange({...create,change:{...create.change,data:{...data,category:'Travel'}}}));
+});
+
+test('category preferences sync, retain history, and retry idempotently',async()=>{
+ process.env.BUDGETIT_ENABLE_UNAUTHENTICATED_DEMO='1';
+ const a=ctx(memoryDb()),paginationOpts={numItems:50,cursor:null};
+ await handlers.apply.handler(a,{operation:create});
+ const add={name:'Food',enabled:true,operationId:'12345678-1234-4234-8234-123456789aaa'};
+ const remove={...add,enabled:false,operationId:'12345678-1234-4234-8234-123456789bbb'};
+ assert.equal(await handlers.setCategory.handler(a,{operation:add}),1);
+ assert.equal(await handlers.setCategory.handler(a,{operation:remove}),2);
+ assert.equal(await handlers.setCategory.handler(a,{operation:add}),1);
+ assert.deepEqual((await handlers.categories.handler(a,{paginationOpts})).page,[{name:'Food',enabled:false,version:2}]);
+ assert.equal((await handlers.get.handler(a,{id})).data.category,'Food');
+ assert.equal(await handlers.revision.handler(a,{}),3);
+});
+test('title is optional for legacy payloads and fingerprint remains stable',()=>{
+ assert.equal(canonicalChange(create),JSON.stringify([id,0,'put',2550,'AED','Food','2026-12-12','Lunch',time]));
+ const titled={...create,change:{...create.change,data:{...data,title:'Lunch'}}};
+ assert.notEqual(canonicalChange(titled),canonicalChange(create));
+ const first=nextCloudRecord(null,titled,time);
+ const edited=nextCloudRecord(first,{...create,expectedVersion:1},time);
+ assert.equal(edited.data.title,'Lunch');
+ assert.throws(()=>validateExpenseChange({...titled,change:{...titled.change,data:{...data,title:'a'.repeat(81)}}}));
+});
+
+
+test('merchant catalogue is global, idempotent and accepts legacy names',async()=>{
+ process.env.BUDGETIT_ENABLE_UNAUTHENTICATED_DEMO='1';
+ const db=memoryDb(),a=ctx(db),paginationOpts={numItems:50,cursor:null};
+ const entry={key:'day to day llc',name:'Day to Day LLC'};
+ assert.deepEqual(await handlers.addName.handler(a,{record:entry}),entry);
+ assert.deepEqual(await handlers.addName.handler(a,{record:{...entry,name:'day to day llc'}}),entry);
+ assert.equal(await handlers.revision.handler(a,{}),1);
+ await db.insert('expenseNames',{owner:'budgetit-demo-v1',category:'Shopping',key:'old shop',name:'Old Shop'});
+ await db.insert('expenseNames',{owner:'budgetit-demo-v1',category:'Food',key:'old shop',name:'old shop'});
+ assert.deepEqual(await handlers.addName.handler(a,{record:{key:'old shop',name:'Old shop'}}),{key:'old shop',name:'Old Shop'});
+ assert.deepEqual((await handlers.names.handler(a,{paginationOpts})).page.filter(x=>x.key==='old shop').map(x=>x.name),['Old Shop','Old Shop']);
+ await assert.rejects(handlers.addName.handler(a,{record:{...entry,key:'bad'}}),/Invalid merchant/);
+});
+test('merchant category suggestion respects active categories and preserves manual choice',()=>{
+ const {suggestedCategory,merchantSuggestions}=load(path.resolve(__dirname,'../shared/merchant.ts'));
+ const entry={key:'day to day',name:'Day to Day',category:'Shopping'};
+ assert.equal(suggestedCategory(entry,['Food','Shopping'],'',''),'Shopping');
+ assert.equal(suggestedCategory(entry,['Food'],'',''),'');
+ assert.equal(suggestedCategory(entry,['Food','Shopping'],'DAY TO DAY','Food'),'Food');
+ assert.equal(merchantSuggestions([], [{title:'Day to Day',category:'Food'},{title:'DAY TO DAY',category:'Shopping'}])[0].category,'Food');
 });

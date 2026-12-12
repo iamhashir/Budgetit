@@ -57,10 +57,10 @@ export async function mergeCloudPage(records:readonly CloudExpenseRecord[]):Prom
       if(known&&known.version>=record.version)continue;
       if(record.data){
         const d=record.data;
-        await tx.runAsync(`INSERT INTO expenses(id,amount_cents,currency,category,expense_date,note,created_at,updated_at)
-          VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET amount_cents=excluded.amount_cents,currency=excluded.currency,
-          category=excluded.category,expense_date=excluded.expense_date,note=excluded.note,created_at=excluded.created_at,updated_at=excluded.updated_at`,
-          record.id,d.amountCents,d.currency,d.category,d.date,d.note,record.createdAt,record.updatedAt);
+        await tx.runAsync(`INSERT INTO expenses(id,amount_cents,currency,category,expense_date,note,created_at,updated_at,title)
+          VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET amount_cents=excluded.amount_cents,currency=excluded.currency,
+          category=excluded.category,expense_date=excluded.expense_date,note=excluded.note,created_at=excluded.created_at,updated_at=excluded.updated_at,title=excluded.title`,
+          record.id,d.amountCents,d.currency,d.category,d.date,d.note,record.createdAt,record.updatedAt,d.title??'');
       }else await tx.runAsync('DELETE FROM expenses WHERE id=?',record.id);
       await rememberVersion(tx,record.id,record.version);
       changed=true;

@@ -1,6 +1,8 @@
 import { paginationOptsValidator, type PaginationOptions } from 'convex/server';
 import { ConvexError,v } from 'convex/values';
 import { mutation,query,type QueryCtx,type MutationCtx,type ExpenseDoc } from './model';
+import { validateMerchant } from '../shared/merchant';
+import { validateCategoryName } from '../shared/category';
 import { expenseChangeValidator } from './validators';
 import { canonicalChange,nextCloudRecord,validateDateRange,validateExpenseChange,validateUUID,type ApplyExpenseResult,type CloudExpenseRecord } from '../shared/cloudExpense';
 
@@ -75,9 +77,7 @@ export const apply=mutation({
     if(doc)await ctx.db.patch(doc._id,fields);
     else await ctx.db.insert('expenseRecords',{owner:user,localId:next.id,...fields});
     await ctx.db.insert('expenseOperations',{owner:user,operationId:operation.operationId,fingerprint:digest,version:next.version});
-    const state=await ctx.db.query('expenseSyncState').withIndex('by_owner',q=>q.eq('owner',user)).unique();
-    if(state)await ctx.db.patch(state._id,{revision:state.revision+1});
-    else await ctx.db.insert('expenseSyncState',{owner:user,revision:1});
+    await bumpRevision(ctx,user);
     return {status:'applied',version:next.version};
   },
 });
@@ -89,5 +89,68 @@ export const revision=query({
     const user=owner();
     const state=await ctx.db.query('expenseSyncState').withIndex('by_owner',q=>q.eq('owner',user)).unique();
     return state?.revision??0;
+  },
+});
+
+async function bumpRevision(ctx:MutationCtx,user:string){
+  const state=await ctx.db.query('expenseSyncState').withIndex('by_owner',q=>q.eq('owner',user)).unique();
+  if(state)await ctx.db.patch(state._id,{revision:state.revision+1});
+  else await ctx.db.insert('expenseSyncState',{owner:user,revision:1});
+}
+// Preferences are metadata: last committed change wins, without modifying historical expenses.
+// Reuse operation receipts to prevent a delayed retry from reversing a newer choice.
+export const setCategory=mutation({
+  args:{operation:v.object({name:v.string(),enabled:v.boolean(),operationId:v.string()})},
+  handler:async(ctx,{operation})=>{
+    const user=owner();
+    validateUUID(operation.operationId);validateCategoryName(operation.name);
+    const digest=await fingerprint(JSON.stringify(['category',operation.name,operation.enabled]));
+    const receipt=await ctx.db.query('expenseOperations').withIndex('by_owner_operation',q=>q.eq('owner',user).eq('operationId',operation.operationId)).unique();
+    if(receipt){
+      if(receipt.fingerprint!==digest)throw new ConvexError('OPERATION_ID_REUSED');
+      return receipt.version;
+    }
+    const row=await ctx.db.query('categoryPreferences').withIndex('by_owner_name',q=>q.eq('owner',user).eq('name',operation.name)).unique();
+    const version=(row?.version??0)+1;
+    if(row)await ctx.db.patch(row._id,{enabled:operation.enabled,version});
+    else await ctx.db.insert('categoryPreferences',{owner:user,name:operation.name,enabled:operation.enabled,version});
+    await ctx.db.insert('expenseOperations',{owner:user,operationId:operation.operationId,fingerprint:digest,version});
+    await bumpRevision(ctx,user);
+    return version;
+  },
+});
+export const categories=query({
+  args:{paginationOpts:paginationOptsValidator},
+  handler:async(ctx,{paginationOpts})=>{
+    const user=owner();
+    const page=await ctx.db.query('categoryPreferences').withIndex('by_owner_name',q=>q.eq('owner',user)).paginate(boundedPage(paginationOpts));
+    return {...page,page:page.page.map(({name,enabled,version})=>({name,enabled,version}))};
+  },
+});
+
+const nameValidator=v.object({key:v.string(),name:v.string()});
+// Independent merchant catalogue. Older category-scoped records remain readable.
+export const addName=mutation({
+  args:{record:nameValidator},
+  handler:async(ctx,{record:entry})=>{
+    const user=owner();validateMerchant(entry);
+    const existing=await ctx.db.query('expenseNames').withIndex('by_owner_key',q=>q.eq('owner',user).eq('key',entry.key)).first();
+    if(existing)return {key:existing.key,name:existing.name};
+    await ctx.db.insert('expenseNames',{owner:user,...entry});
+    await bumpRevision(ctx,user);
+    return entry;
+  },
+});
+export const names=query({
+  args:{paginationOpts:paginationOptsValidator},
+  handler:async(ctx,{paginationOpts})=>{
+    const user=owner();
+    const page=await ctx.db.query('expenseNames').withIndex('by_owner_key',q=>q.eq('owner',user)).paginate(boundedPage(paginationOpts));
+    // Only legacy rows can have duplicate keys. Canonicalize to earliest creation.
+    const entries=await Promise.all(page.page.map(async row=>{
+      const canonical=row.category===undefined?row:await ctx.db.query('expenseNames').withIndex('by_owner_key',q=>q.eq('owner',user).eq('key',row.key)).first();
+      return {key:row.key,name:canonical?.name??row.name};
+    }));
+    return {...page,page:entries};
   },
 });

@@ -11,4 +11,8 @@ export const expenseApi={
   get:reference('get'),
   apply:reference('apply'),
   revision:reference('revision'),
+  categories:reference('categories'),
+  setCategory:reference('setCategory'),
+  names:reference('names'),
+  addName:reference('addName'),
 };

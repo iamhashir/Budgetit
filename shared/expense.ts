@@ -27,6 +27,7 @@ export type ExpenseInput = {
   category: Category;
   date: string;
   note: string;
+  title?: string;
 };
 export type Expense = ExpenseInput & { id: string; createdAt: string; updatedAt: string };
 
@@ -41,6 +42,7 @@ export function validateExpense(input: ExpenseInput): void {
   if (!Number.isSafeInteger(input.amountCents) || input.amountCents <= 0 || input.amountCents > 100_000_000_000) throw new Error('Invalid amount');
   if (input.currency !== 'AED' || !isValidCategory(input.category)) throw new Error('Invalid currency or category');
   validateDateKey(input.date);
+  if (!isValidTitle(input.title??'')) throw new Error('Invalid title');
   if (input.note.length > 160) throw new Error('Note too long');
 }
 
@@ -54,4 +56,11 @@ export function isValidDateKey(value: string): boolean {
 
 export function validateDateKey(value: string): void {
   if (!isValidDateKey(value)) throw new Error('Invalid date');
+}
+
+export function isValidTitle(value:string):boolean {
+  return value.length<=80&&!/[\u0000-\u001f\u007f-\u009f]/.test(value);
+}
+export function expenseTitle(expense:Pick<Expense,'title'|'category'>):string {
+  return expense.title?.trim()||expense.category;
 }
