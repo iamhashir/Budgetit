@@ -18,4 +18,4 @@ export function GlassFinish({radius,selected=false,accent=false}:{radius:number;
     {!accent&&<View style={[styles.rim,{borderRadius:radius,borderColor:m.highlight}]}/>}
   </View>;
 }
-const styles=StyleSheet.create({rim:{...StyleSheet.absoluteFillObject,borderTopWidth:components.material.edgeWidth}});
+const styles=StyleSheet.create({rim:{...StyleSheet.absoluteFill,borderTopWidth:components.material.edgeWidth}});
