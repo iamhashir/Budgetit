@@ -17,7 +17,7 @@ export function EntryProgress({stage,furthest,amountValid,categoryValid,disabled
       return <LiquidPressable key={item} containerStyle={styles.segment} profile="subtle" highlightRadius={radii.sm}
         accessibilityRole="button" accessibilityLabel={'Step '+(index+1)+', '+labels[index]+(done?', completed':'')}
         accessibilityState={{selected:current,disabled:disabled||!available}} disabled={disabled||!available} onPress={()=>onChange(item)} style={styles.step}>
-        <View style={[styles.track,{backgroundColor:colors.border}]}>
+        <View style={[styles.track,{backgroundColor:colors.material.progress}]}>
           {(current||done)&&<LinearGradient colors={colors.bubbleGradient} start={{x:0,y:0}} end={{x:1,y:0}} style={StyleSheet.absoluteFill}/>}
         </View>
         <View style={styles.labelRow}>

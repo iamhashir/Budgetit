@@ -3,6 +3,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { components,borderWidths,radii,spacing,useDesignSystem } from '../../theme';
 import type { EntryLayout } from '../../theme/entryLayout';
 import { categoryColor } from '../../theme/tokens/expense';
+import { GlassFinish,glassSurface } from '../../ui/surfaces/GlassFinish';
 import { LiquidPressable } from '../../ui/motion';
 import { categoryIcon } from './categoryIcons';
 
@@ -25,7 +26,8 @@ export function CategorySelector({layout,value,categories,onChange,disabled,onMa
           const active=item===value,tint=categoryColor(mode,item);
           return <View key={item} style={[styles.tile,{width:layout.categoryWidth}]}>
             <LiquidPressable profile="capsule" highlightRadius={radii.lg} accessibilityRole="radio" accessibilityLabel={item} accessibilityState={{checked:active,disabled}} disabled={disabled}
-              containerStyle={styles.fill} onPress={()=>onChange(item)} style={[styles.card,{minHeight:layout.categoryHeight,borderColor:active?tint:colors.border,backgroundColor:active?colors.primarySoft:colors.surfaceGlass}]}>
+              containerStyle={styles.fill} onPress={()=>onChange(item)} style={[styles.card,glassSurface(colors.material,radii.lg,active?tint:colors.material.edge),{minHeight:layout.categoryHeight,borderWidth:borderWidths.medium}]}>
+              <GlassFinish radius={radii.lg} selected={active}/>
               <View style={[styles.icon,{backgroundColor:tint+'20'}]}><Ionicons name={categoryIcon(item)} size={components.entry.category.iconSize} color={tint}/></View>
               {active&&<View pointerEvents="none" style={styles.check}><Ionicons name="checkmark-circle" size={components.entry.category.checkSize} color={tint}/></View>}
               <Text style={{color:colors.text,fontSize:components.entry.category.labelSize,fontWeight:active?'800':'600',textAlign:'center'}}>{item}</Text>

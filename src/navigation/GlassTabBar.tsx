@@ -400,12 +400,12 @@ export function GlassTabBar({ state, descriptors, navigation, insets }: BottomTa
           colors={colors.navRimGradient}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={styles.rim}
+          style={[styles.rim,{backgroundColor:colors.material.edge}]}
         >
           <GestureDetector gesture={panGesture}>
-            <View style={styles.innerClip} onLayout={handleLayout}>
+            <View style={[styles.innerClip,{backgroundColor:colors.material.base}]} onLayout={handleLayout}>
               <LinearGradient
-                colors={colors.navInnerGradient}
+                colors={colors.material.nav}
                 start={{ x: 0.05, y: 0 }}
                 end={{ x: 0.95, y: 1 }}
                 style={StyleSheet.absoluteFill}
@@ -413,15 +413,7 @@ export function GlassTabBar({ state, descriptors, navigation, insets }: BottomTa
 
               <View
                 pointerEvents="none"
-                style={[styles.topGlassLine, { backgroundColor: colors.bubbleHighlight }]}
-              />
-              <View
-                pointerEvents="none"
-                style={[styles.leftGlassOrb, { backgroundColor: colors.glowPurple }]}
-              />
-              <View
-                pointerEvents="none"
-                style={[styles.rightGlassOrb, { backgroundColor: colors.glowPink }]}
+                style={[styles.topGlassLine, { backgroundColor: colors.material.highlight }]}
               />
 
               <Animated.View
@@ -564,22 +556,6 @@ const styles = StyleSheet.create({
     right: 26,
     height: 1,
     opacity: 0.72,
-  },
-  leftGlassOrb: {
-    position: 'absolute',
-    width: 112,
-    height: 112,
-    borderRadius: radii.pill,
-    left: -42,
-    top: -44,
-  },
-  rightGlassOrb: {
-    position: 'absolute',
-    width: 104,
-    height: 104,
-    borderRadius: radii.pill,
-    right: -38,
-    bottom: -48,
   },
   trail: {
     position: 'absolute',

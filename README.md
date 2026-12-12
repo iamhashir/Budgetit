@@ -261,3 +261,5 @@ Add starts with one prominent amount and an embedded keypad. Continue reveals a 
 Responsive entry uses measured viewport bounds and theme component tokens, a persistent Amount / Merchant / Category progress header, larger responsive keypad, consolidated receipt summary and flexible vertical grouping. No data schema or Convex changes. Test small/tall/landscape screens, large fonts, keyboard, many categories, backtracking, and safe-area placement.
 
 Entry polish keeps prior progress while editing, groups optional details, preserves uniform category widths, exposes Skip next to merchant search and hides the custom navigation bar while typing. Verify physical keyboard show/hide and focus on Android/iOS, accessibility fonts and stage backtracking. No schema changes.
+
+Glass depth refinement: shared light/dark material tokens, softer expense-screen ambient gradients, opaque raised keypad/category/merchant/summary/detail surfaces and clearer floating navigation separation. Existing responsive steps, draft persistence, cloud sync and jelly interactions remain unchanged. No dependency or schema changes.
