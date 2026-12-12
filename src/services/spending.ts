@@ -22,18 +22,18 @@ export function formatAED(cents: number): string {
 }
 export function summarizeSpending(expenses: readonly Expense[], days: number) {
   const daily = Array<number>(days).fill(0);
-  const totals = Object.fromEntries(CATEGORIES.map(category => [category, 0])) as Record<Category, number>;
+  const totals = new Map<Category,number>(CATEGORIES.map(category => [category,0]));
   let total = 0;
   for (const expense of expenses) {
     total += expense.amountCents;
-    totals[expense.category] += expense.amountCents;
+    totals.set(expense.category,(totals.get(expense.category)??0)+expense.amountCents);
     const day = Number(expense.date.slice(-2)) - 1;
     if (day >= 0 && day < days) daily[day] = (daily[day] ?? 0) + expense.amountCents;
   }
   return {
     total, daily, count: expenses.length,
-    categories: CATEGORIES.map(category => ({
-      category, cents: totals[category], share: total ? totals[category] / total : 0,
+    categories: Array.from(totals, ([category,cents]) => ({
+      category, cents, share: total ? cents / total : 0,
     })).sort((a, b) => b.cents - a.cents),
   };
 }

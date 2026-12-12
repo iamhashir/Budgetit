@@ -93,3 +93,5 @@ CalendarGrid shares date and month/year navigation between expense date picker a
 ## Startup and icons
 
 StartupScreen uses the existing background and bubble gradients, typography, spacing and reduced-motion preference. It is an in-app readiness screen, not a fixed-duration animation or a replacement for the native OS launch asset. Ionicons is the shared icon pack: preload its font during startup, use outline icons for inactive navigation and filled icons for selected tabs, and preserve existing category colors and hit areas.
+
+Custom categories use the same responsive grid, shared LiquidPressable interactions, deterministic existing category accents, and Ionicons tag fallback. Add category uses an inline accessible text editor rather than another nested screen. Historical Other expenses retain their original category.

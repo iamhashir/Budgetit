@@ -1,13 +1,13 @@
 import { defineSchema, defineTable } from 'convex/server';
 import { v } from 'convex/values';
-import { categoryValidator, expenseInputValidator } from './validators';
+import { legacyCategoryValidator, expenseInputValidator } from './validators';
 
 export default defineSchema({
   // Preserve the legacy table without exposing or migrating existing records.
   expenses: defineTable({
     userId: v.string(),
     amountCents: v.number(),
-    category: categoryValidator,
+    category: legacyCategoryValidator,
     date: v.string(),
     note: v.string(),
   }).index('by_user', ['userId']),

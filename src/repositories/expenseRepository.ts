@@ -2,7 +2,7 @@ import { enqueueDraft } from './draftRepository';
 import { randomUUID } from 'expo-crypto';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { getDatabase } from '../database/client';
-import { validateExpense, type Expense, type ExpenseInput } from '../database/schema';
+import { validateExpense, type Expense, type ExpenseInput, type Category } from '../database/schema';
 import { serializeWrite } from '../database/writeQueue';
 import { enqueueCloudChange } from './cloudOutbox';
 
@@ -42,6 +42,10 @@ export const expenseRepository = {
       `SELECT ${columns} FROM expenses WHERE expense_date >= ? AND expense_date <= ? ORDER BY expense_date DESC, created_at DESC, id DESC`,
       start, end,
     );
+  },
+  async getCategories():Promise<Category[]> {
+    const db=await getDatabase();
+    return (await db.getAllAsync<{category:Category}>('SELECT DISTINCT category FROM expenses ORDER BY category COLLATE NOCASE')).map(row=>row.category);
   },
   async getRecent(limit=20):Promise<Expense[]> {
     const db=await getDatabase();
