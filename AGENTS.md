@@ -38,3 +38,10 @@ These rules apply to all development in this repository. Read them before changi
 - Check light/dark mode, reduced motion, grid alignment, rapid/canceled touches, navigation, overlay open/close and offline expense persistence as relevant. Physical-device animation and haptic quality must be tested separately; never claim they were verified by TypeScript alone.
 - Report actual verification results, limitations and any deviations. Do not claim native optical refraction or unimplemented gesture behavior.
 - Update the shared design-system documentation when adding or changing interaction profiles. Any exception to these rules requires explicit user approval.
+
+## Cloud synchronization boundaries
+
+- Treat SQLite as the active local working copy; do not upload, migrate or erase existing expenses without explicit authenticated opt-in and a tested recovery plan. Preserve unsaved drafts locally.
+- Cloud public functions derive ownership solely from verified Convex identity; never accept a client-supplied owner. Keep legacy disabled endpoints closed. Use stable UUIDs, integer fils, runtime validation, indexed bounded reads and typed contracts.
+- Cloud writes must be idempotent by owner/operation ID and use expected server versions. Conflicts require explicit reconciliation, not silent last-write-wins. Preserve content-free tombstones until a retention protocol is designed. Never expire receipts while clients may retry them.
+- Do not activate cloud queries in screens until authenticated account-scoped local storage, durable outbox, migration and sign-out isolation are implemented and tested. Never embed deployment keys or credentials in mobile builds. No production deployment without authorization.

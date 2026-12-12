@@ -223,3 +223,19 @@ The keypad owns a temporary amount session. Digits, backspace and presets do not
 ## Calendar and context menus
 
 Tap the month label on Home or Transactions to explore a spending calendar with actual daily totals, relative intensity, month/year jump and a Today shortcut. Select a day and View day’s transactions for an exact-date filter; clear the day chip to return to the full month. The Add/Edit date picker shares CalendarGrid without spending overlays. Long-press an expense or tap its ellipsis to view details, edit, repeat (prefills today's date in a separate form; saves a new expense only on explicit Save) or delete (existing confirmation and undo). Menus use the existing shared motion layer. No schema or dependency changes beyond the prerequisite snap-sheet PR. Device checks: long-press versus tap, swipe versus menu, modal handoff, day filter, leap/month navigation, empty/error state, repeat preserving original and draft, deletion confirmation and undo, both themes and reduced motion.
+
+## Convex phase 1 — secure data foundation
+
+The existing local SQLite repository and UI remain the only active expense source. `convex/expenses.ts` continues to fail closed. A separate `expenseRecords` table and `expenseOperations` receipt table support the new `expenseSync` API without changing the legacy table. `shared/expense.ts` centralizes the existing amount/date/category validation, and `shared/cloudExpense.ts` defines the versioned transport contract. `src/convex/expenseApi.ts` and `useCloudExpenses.ts` provide typed references and paginated reactive subscriptions for future authenticated use.
+
+- Ownership is always derived from `ctx.auth.getUserIdentity().tokenIdentifier` (issuer-scoped); unauthenticated access fails.
+- `listByDate`, `get`, and `snapshot` are owner-scoped. Queries are indexed; paginated calls accept 1–100 records per requested page. Snapshot includes content-free tombstones; it is not an incremental change feed.
+- `apply` is a transactional create/update/delete/restore protocol: expected version 0 creates; subsequent operations require the exact current version. Operation UUID receipts make successful retries idempotent; reusing an operation UUID for a different canonical payload fails. A stale write returns a conflict with the current owner-scoped record. Receipts retain a SHA-256 payload fingerprint, not raw notes. Tombstones retain identity/version and timestamps only. Retention and reconciliation protocol are deliberately deferred.
+
+### Activation checklist (not yet performed)
+
+1. Provision an isolated development deployment and a trusted OIDC provider. Configure `BUDGETIT_AUTH_ISSUER` and `BUDGETIT_AUTH_AUDIENCE` on that deployment (not Expo public variables); no providers are accepted when both are absent. Select a provider and confirm its token issuer/audience before deploying. Do not overwrite the existing deployment's auth settings without inspection.
+2. Run `npx convex dev` against the isolated development deployment; verify generated schema and real backend tests with two distinct identities, unauthenticated calls, concurrent edits, retries, delete/restore, pagination and subscriptions. Never run production deploy as part of an app APK build.
+3. Integrate optional authenticated sign-in, per-account SQLite separation, durable outbox and safe explicit import from local data; wire subscriptions only after reconciliation and sign-out isolation tests. The current Expo provider is not authenticated and no UI calls the new API.
+
+No cloud deployment, migration, SQLite schema change, or automatic upload is performed by phase 1. Local use remains account-free. Pure validation/transition tests run in the existing CI; deployed auth and transactional behavior need separate integration verification.
