@@ -153,7 +153,7 @@ The current application includes:
 7. Accessibility-oriented spacing, scaling, and touch targets
 8. Shared liquid interaction architecture
 
-The Add screen saves expenses locally through SQLite. Authentication and cloud expense access are disabled; the Convex configuration and schema are retained for future synchronization.
+The Add screen saves expenses locally through SQLite. Normal builds are local-only; the separately configured login-free Convex demo is described below.
 
 ## Home dashboard
 
@@ -223,3 +223,17 @@ The keypad owns a temporary amount session. Digits, backspace and presets do not
 ## Calendar and context menus
 
 Tap the month label on Home or Transactions to explore a spending calendar with actual daily totals, relative intensity, month/year jump and a Today shortcut. Select a day and View day’s transactions for an exact-date filter; clear the day chip to return to the full month. The Add/Edit date picker shares CalendarGrid without spending overlays. Long-press an expense or tap its ellipsis to view details, edit, repeat (prefills today's date in a separate form; saves a new expense only on explicit Save) or delete (existing confirmation and undo). Menus use the existing shared motion layer. No schema or dependency changes beyond the prerequisite snap-sheet PR. Device checks: long-press versus tap, swipe versus menu, modal handoff, day filter, leap/month navigation, empty/error state, repeat preserving original and draft, deletion confirmation and undo, both themes and reduced motion.
+
+## Login-free Convex demo synchronization
+
+Normal builds keep their existing private SQLite database. The optional demo build uses a separate SQLite file keyed by deployment URL, a durable outbox, a single fixed Convex workspace, and reactive invalidation via the revision query. Add/edit/delete/undo update SQLite and queue an operation atomically; all local and reconciliation writes are serialized; the worker retries after connection failures and applies versioned remote records without re-uploading them. Conflicting operations stay locally queued and block only that record; conflict resolution UI is deferred. Never treat missing paginated records as deletes. Legacy cloud functions remain disabled.
+
+**This mode has no access control. Anyone who knows the enabled endpoint can read or change its shared demo expenses. Use synthetic data only, on an isolated test deployment. Do not use the existing production deployment.**
+
+### Enable and test (not deployed by this PR)
+
+1. Create/select an isolated Convex development deployment with no private records. Run `npx convex dev` and set the server environment variable `BUDGETIT_ENABLE_UNAUTHENTICATED_DEMO=1` on that development deployment. Do not set it on production.
+2. Set `EXPO_PUBLIC_CONVEX_URL` to that isolated deployment URL and `EXPO_PUBLIC_BUDGETIT_DEMO_SYNC=1` in your local build environment. Both are required for the demo client. Rebuild the app on both devices using the same URL. For local Android Gradle builds set NODE_ENV=production and both Expo variables during bundling. Standard CI builds remain offline-only unless repository Actions variables `BUDGETIT_DEMO_SYNC=1` and `BUDGETIT_DEMO_CONVEX_URL=<isolated URL>` are explicitly configured.
+3. Test add/edit/delete/undo across two devices, airplane mode/reconnect, process death with pending writes, simultaneous edits, conflict preservation, retries and disabled-server behavior. The test cache does not import any existing budgetit.db records. Turn demo mode off and rebuild to return to the original local database.
+
+The revision subscription uses Convex's WebSocket client, with paginated snapshot reconciliation. Snapshot absence never removes local records; tombstones do. A pending conflict is retained until a future recovery UI is implemented; diagnostics log no expense content. Background/killed app synchronization is not implemented: it resumes when the app runs again. No cloud deployment or data upload has been performed by this PR.

@@ -1,18 +1,9 @@
 // Test the actual TypeScript financial service without native or chart dependencies.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
-const ts = require('typescript');
 
-function load(file) {
-  const source = fs.readFileSync(file, 'utf8');
-  const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  const module = { exports: {} };
-  const localRequire = name => name.startsWith('.') ? load(path.resolve(path.dirname(file), name + '.ts')) : require(name);
-  new Function('require', 'module', 'exports', compiled)(localRequire, module, module.exports);
-  return module.exports;
-}
+const {load}=require('./loadTypeScript.cjs');
 const {validateDraft,recentAmounts}=load(path.resolve(__dirname,'../src/services/expenseDraft.ts'));
 test('draft accepts incomplete keypad input and rejects invalid fields',()=>{
  const draft={amount:'12.',category:'Food',date:'2026-12-12',note:''};

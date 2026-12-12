@@ -1,3 +1,4 @@
+import { serializeWrite } from '../database/writeQueue';
 import { getDatabase } from '../database/client';
 import { validateDraft, type ExpenseDraft } from '../services/expenseDraft';
 
@@ -20,7 +21,7 @@ export const draftRepository={
     return enqueueDraft(async()=>{
       if(!validateDraft(draft))throw new Error('Invalid draft');
       const db=await getDatabase();
-      await db.runAsync('INSERT INTO expense_draft (id,amount,category,date,note) VALUES (1,?,?,?,?) ON CONFLICT(id) DO UPDATE SET amount=excluded.amount,category=excluded.category,date=excluded.date,note=excluded.note',draft.amount,draft.category,draft.date,draft.note);
+      await serializeWrite(()=>db.runAsync('INSERT INTO expense_draft (id,amount,category,date,note) VALUES (1,?,?,?,?) ON CONFLICT(id) DO UPDATE SET amount=excluded.amount,category=excluded.category,date=excluded.date,note=excluded.note',draft.amount,draft.category,draft.date,draft.note));
     });
   }
 };

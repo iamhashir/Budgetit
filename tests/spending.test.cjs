@@ -1,18 +1,9 @@
 // Test the actual TypeScript financial service without native or chart dependencies.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
-const ts = require('typescript');
 
-function load(file) {
-  const source = fs.readFileSync(file, 'utf8');
-  const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  const module = { exports: {} };
-  const localRequire = name => name.startsWith('.') ? load(path.resolve(path.dirname(file), name + '.ts')) : require(name);
-  new Function('require', 'module', 'exports', compiled)(localRequire, module, module.exports);
-  return module.exports;
-}
+const {load}=require('./loadTypeScript.cjs');
 const { monthRange, shiftMonth, summarizeSpending, formatAED } = load(path.resolve(__dirname, '../src/services/spending.ts'));
 test('calendar ranges handle leap years and year boundaries', () => {
   assert.deepEqual(monthRange({year:2024,month:2}), {start:'2024-02-01',end:'2024-02-29',days:29});

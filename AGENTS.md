@@ -38,3 +38,15 @@ These rules apply to all development in this repository. Read them before changi
 - Check light/dark mode, reduced motion, grid alignment, rapid/canceled touches, navigation, overlay open/close and offline expense persistence as relevant. Physical-device animation and haptic quality must be tested separately; never claim they were verified by TypeScript alone.
 - Report actual verification results, limitations and any deviations. Do not claim native optical refraction or unimplemented gesture behavior.
 - Update the shared design-system documentation when adding or changing interaction profiles. Any exception to these rules requires explicit user approval.
+
+## Cloud synchronization boundaries
+
+- The normal offline database remains private and unchanged. The login-free demo is an explicitly approved exception for isolated test deployments and synthetic expenses only. Enable it independently at build time and on the server; never enable anonymous synchronization on production or import existing local financial data.
+- Demo clients share one fixed server-owned workspace. Legacy endpoints stay closed and legacy records remain separate. Use stable UUIDs, integer fils, indexed bounded reads and runtime validation. No deployment keys in mobile builds.
+- Keep local mutations and durable outbox entries atomic; remote changes never enqueue new writes. Use idempotent operations, expected versions and content-free tombstones. Preserve conflicts locally, block only the affected record, and never silently overwrite pending edits.
+- Real private sync requires authenticated account isolation, conflict recovery and explicit import. No production deployment without authorization.
+
+## Code economy
+
+- Prefer native library APIs and inferred types over handwritten adapters. Add wrappers only for shared behavior, security, or a stable boundary. Keep a single source for business validation, constants, and test infrastructure.
+- Remove unused modules rather than implementing speculative layers; retain meaningful security checks, tests and readable boundaries. Measure reductions without counting generated code or compressing formatting. Use direct Convex hooks with typed references when appropriate; skip subscriptions while disabled and isolate each deployment's local data.
