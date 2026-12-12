@@ -1,6 +1,6 @@
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { LinearGradient } from 'expo-linear-gradient';
-import { SymbolView } from 'expo-symbols';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef } from 'react';
 import {
   type LayoutChangeEvent,
@@ -41,18 +41,18 @@ function getIconName(routeName: string, focused: boolean) {
   switch (routeName) {
     case 'Home':
       return focused
-        ? ({ ios: 'house.fill', android: 'home', web: 'home' } as const)
-        : ({ ios: 'house', android: 'home', web: 'home' } as const);
+        ? ('home' as const)
+        : ('home-outline' as const);
     case 'Add':
       return focused
-        ? ({ ios: 'plus.circle.fill', android: 'add_circle', web: 'add_circle' } as const)
-        : ({ ios: 'plus.circle', android: 'add_circle', web: 'add_circle' } as const);
+        ? ('add-circle' as const)
+        : ('add-circle-outline' as const);
     case 'Settings':
       return focused
-        ? ({ ios: 'gearshape.fill', android: 'settings', web: 'settings' } as const)
-        : ({ ios: 'gearshape', android: 'settings', web: 'settings' } as const);
+        ? ('settings' as const)
+        : ('settings-outline' as const);
     default:
-      return { ios: 'circle', android: 'circle', web: 'circle' } as const;
+      return 'ellipse-outline' as const;
   }
 }
 
@@ -95,10 +95,10 @@ function NavTabButton({
     >
       <View style={styles.tabVisual}>
         <View style={styles.iconSlot}>
-          <SymbolView
+          <Ionicons
             name={iconName}
             size={isFocused ? 26 : 23}
-            tintColor={labelColor}
+            color={labelColor}
           />
         </View>
         <Text

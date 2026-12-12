@@ -10,7 +10,8 @@ test('draft accepts incomplete keypad input and rejects invalid fields',()=>{
  assert.ok(validateDraft(draft));
  assert.ok(validateDraft({...draft,amount:''}));
  assert.equal(validateDraft({...draft,amount:'12.345'}),false);
- assert.equal(validateDraft({...draft,category:'Unknown'}),false);
+ assert.equal(validateDraft({...draft,category:' unknown '}),false);
+ assert.ok(validateDraft({...draft,category:'Travel'}));
 });
 test('recent amounts deduplicate and retain order',()=>{
  assert.deepEqual(recentAmounts([{amountCents:2550},{amountCents:2550},{amountCents:1000},{amountCents:5000},{amountCents:10}]),['25.50','10.00','50.00']);

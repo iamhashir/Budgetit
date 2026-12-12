@@ -50,3 +50,14 @@ These rules apply to all development in this repository. Read them before changi
 
 - Prefer native library APIs and inferred types over handwritten adapters. Add wrappers only for shared behavior, security, or a stable boundary. Keep a single source for business validation, constants, and test infrastructure.
 - Remove unused modules rather than implementing speculative layers; retain meaningful security checks, tests and readable boundaries. Measure reductions without counting generated code or compressing formatting. Use direct Convex hooks with typed references when appropriate; skip subscriptions while disabled and isolate each deployment's local data.
+
+## Startup and iconography
+
+- Gate the first cloud-enabled launch on a complete persisted snapshot (not the first page or a fixed animation delay). Bound network waiting to five seconds and allow local use with a pending-sync label; cached launches must not wait for the cloud. Keep sync running after the splash. Preload the shared icon font before presenting normal navigation, use semantic colors and respect reduced motion.
+- Use the Ionicons pack consistently across navigation, category, calendar and action icons. Keep icon names typed, preserve labels/touch targets and existing layout. Do not add another icon library for individual icons.
+
+## Custom categories
+
+- Keep the five default choices and replace the generic Other tile with Add category. Preserve Other on historical expenses and make it available only when already used or selected.
+- Normalize labels centrally, reject invalid/empty names, keep duplicate case/spacing variants together, and reuse existing expense sync. A category becomes reusable once an expense is saved; derive choices from saved expenses plus the selected draft. Do not add a second cloud category registry until standalone category management is requested.
+- Preserve integer totals, existing historical data, drafts and queued cloud writes through migrations. Upgrade the cloud schema before installing a custom-category build on all paired phones.

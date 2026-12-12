@@ -1,5 +1,26 @@
 export const CATEGORIES = ['Food', 'Transport', 'Shopping', 'Bills', 'Health', 'Other'] as const;
-export type Category = (typeof CATEGORIES)[number];
+export type BuiltinCategory = (typeof CATEGORIES)[number];
+export type Category = string;
+
+// Canonical labels keep case/spacing variants from splitting spending totals on different devices.
+export function normalizeCategory(value:string):Category|null {
+  if(/[\u0000-\u001f\u007f-\u009f]/.test(value))return null;
+  const name=value.normalize('NFC').trim().replace(/\s+/g,' ');
+  if(!name||name.length>32||!/[\p{L}\p{N}]/u.test(name))return null;
+  const lower=name.toLowerCase();
+  const first=lower.charAt(0);
+  const upper=first.toUpperCase();
+  const capitalized=upper.length===1&&upper.toLowerCase()===first?upper+lower.slice(1):lower;
+  const canonical=CATEGORIES.find(c=>c.toLowerCase()===lower)??capitalized;
+  return canonical.length<=32?canonical:null;
+}
+export function isValidCategory(value:string):boolean {
+  return normalizeCategory(value)===value;
+}
+export function categoryOptions(saved:readonly Category[],selected?:Category):Category[]{
+  const defaults=CATEGORIES.filter(c=>c!=='Other');
+  return [...new Set<Category>([...defaults,...saved,...(selected?[selected]:[])])];
+}
 export type ExpenseInput = {
   amountCents: number;
   currency: 'AED';
@@ -18,7 +39,7 @@ export function parseAmountCents(value: string): number | null {
 
 export function validateExpense(input: ExpenseInput): void {
   if (!Number.isSafeInteger(input.amountCents) || input.amountCents <= 0 || input.amountCents > 100_000_000_000) throw new Error('Invalid amount');
-  if (input.currency !== 'AED' || !CATEGORIES.includes(input.category)) throw new Error('Invalid currency or category');
+  if (input.currency !== 'AED' || !isValidCategory(input.category)) throw new Error('Invalid currency or category');
   validateDateKey(input.date);
   if (input.note.length > 160) throw new Error('Note too long');
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, type PropsWithChildren } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { SymbolView } from 'expo-symbols';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import Swipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { motion, radii, spacing, useDesignSystem } from '../../theme';
 import { LiquidPressable } from './LiquidPressable';
@@ -21,7 +21,7 @@ export function LiquidSwipeRow({ children, onEdit, onOpen, onClose }: Props) {
     onSwipeableClose={()=>{if(row.current)onClose(row.current);}}
     renderRightActions={(_progress,_translation,methods)=><View style={styles.actionWrap}>
       <LiquidPressable profile="capsule" highlightRadius={radii.md} containerStyle={styles.actionContainer} accessibilityRole="button" accessibilityLabel="Edit expense" onPress={()=>{methods.close();onEdit();}} style={[styles.action,{backgroundColor:colors.primarySoft}]}>
-        <SymbolView name={{ios:'pencil',android:'edit',web:'edit'}} size={22} tintColor={colors.primary}/>
+        <Ionicons name={'pencil-outline'} size={22} color={colors.primary}/>
         <Text style={{color:colors.text,fontWeight:'700'}}>Edit</Text>
       </LiquidPressable>
     </View>}>

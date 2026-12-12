@@ -108,3 +108,20 @@ test('pagination limits are server owned and invalid ranges are rejected',async(
 test('lowercase canonical IDs are required',()=>{
  assert.throws(()=>validateExpenseChange({...create,id:'12345678-1234-4234-8234-123456789ABC'}),/Invalid record or operation ID/);
 });
+
+test('custom categories normalize consistently and retain legacy labels',()=>{
+ const {normalizeCategory,isValidCategory,categoryOptions}=load(path.resolve(__dirname,'../shared/expense.ts'));
+ assert.equal(normalizeCategory('  tRAVEL  '),'Travel');
+ assert.equal(normalizeCategory('FOOD'),'Food');
+ assert.equal(normalizeCategory('Car   maintenance'),'Car maintenance');
+ assert.equal(normalizeCategory(''),null);
+ assert.equal(normalizeCategory('a'.repeat(33)),null);
+ assert.equal(normalizeCategory('one\ntwo'),null);
+ assert.equal(isValidCategory('Travel'),true);
+ assert.equal(isValidCategory('travel'),false);
+ assert.equal(isValidCategory('Other'),true);
+ assert.equal(categoryOptions([]).includes('Other'),false);
+ assert.equal(categoryOptions(['Other','Travel'],'Travel').filter(c=>c==='Travel').length,1);
+ assert.equal(categoryOptions(['Other']).includes('Other'),true);
+ assert.doesNotThrow(()=>validateExpenseChange({...create,change:{...create.change,data:{...data,category:'Travel'}}}));
+});

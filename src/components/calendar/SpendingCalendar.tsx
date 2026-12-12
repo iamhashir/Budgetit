@@ -1,3 +1,4 @@
+import { useInitialCloudPending } from '../../convex/ConvexClientProvider';
 import { useMemo,useState } from 'react';
 import { StyleSheet,Text,View } from 'react-native';
 import { radii,spacing,useDesignSystem } from '../../theme';
@@ -14,7 +15,8 @@ export function SpendingCalendar({initial,onSelectMonth,onSelectDay}:{initial:Mo
   const [selected,setSelected]=useState<string|null>(null);
   const {expenses,loading,error,refreshing,refresh}=useMonthlySpending(period);
   const activity=useMemo(()=>dayTotals(expenses),[expenses]);
-  const ready=!loading&&!error&&!refreshing;
+  const initialCloudPending=useInitialCloudPending();
+  const ready=!loading&&!error&&!refreshing&&!initialCloudPending;
   const stats=selected?activity.get(selected):undefined;
   function change(next:Month){setPeriod(next);setSelected(null);}
   return <View style={styles.content}>
