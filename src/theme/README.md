@@ -49,7 +49,7 @@ All new interactive UI uses `src/ui/motion` rather than inventing its own press 
 
 - `MotionProvider`: one OS reduced-motion subscription at the app root.
 - `LiquidPressable`: use `profile="capsule"` for primary actions and selections, `key` for numeric input, `standard` for cards, `subtle` for rows and small controls. It adds a transient touch-position highlight and elastic squash/recovery without changing the resting appearance. Supply `containerStyle` for flex/grid geometry and `highlightRadius` matching the existing border radius.
-- `MotionOverlay`: sheet/dialog/menu entrance and exit profiles with shared backdrop, native Back and tap-outside dismissal. Menus that need anchor positioning should reuse these tokens in a dedicated anchored component. No new menu/dialog content is introduced here.
+- `MotionOverlay`: dialog/menu entrance and exit profiles with shared backdrop, native Back and tap-outside dismissal. Menus that need anchor positioning should reuse these tokens in a dedicated anchored component. No new menu/dialog content is introduced here.
 - `feedback`: selection/light haptic on accepted press, success only after persistence; avoid duplicate feature-level haptic calls by setting `haptic="none"` when the caller owns feedback.
 - Navigation retains its custom drag bubble but shares motion tokens and accessibility/haptics infrastructure. Do not wrap the tab hit areas in a second press animation.
 - Reduced motion disables deformation; retain a brief non-moving highlight. Never animate disabled controls or block business logic on an animation.
@@ -70,7 +70,7 @@ import { LiquidPressable, MotionOverlay } from '../ui/motion';
 
 ### Device verification
 
-Check rapid taps, long press/release, canceled touches while scrolling, disabled/save states, keypad and calendar grid alignment, sheet open/close via Done, Android Back and backdrop, navigation drag, dark/light appearance, and reduced motion. TypeScript passing is not proof of physical-device rendering or haptic quality. This change intentionally preserves current drawer shape and navigation design; handle-based drag-to-dismiss is supported.
+Check rapid taps, long press/release, canceled touches while scrolling, disabled/save states, keypad and calendar grid alignment, sheet open/close via Done, Android Back and backdrop, navigation drag, dark/light appearance, and reduced motion. TypeScript passing is not proof of physical-device rendering or haptic quality. This change intentionally preserves current drawer shape and navigation design; bidirectional snap sheets are supported.
 
 ## Financial dashboard motion
 
@@ -84,4 +84,4 @@ Use semantic text and muted text for content, existing glass surfaces for groupe
 
 ## UX refinement
 
-Shared SheetDragHandle uses Gesture Handler inside the modal root; pan is handle-only, uses motion.drawer thresholds and respects reduced motion and busy states. LiquidPressable adds restrained touch-direction tilt and shift using motion.touch. LoadingSkeleton uses semantic surfaces without perpetual shimmer. Keep cached values visible only for their own month; mark refresh in progress and never show an error as zero spending.
+`MotionSheet` wraps Gorhom v5 in an isolated native modal. All expense sheets use the same scroll coordination, safe area, busy-state guards and reduced-motion policy; snap points are centralized in `motion.sheet`. `MotionOverlay` remains for non-sheet dialogs/menus. Keypad sessions keep the background amount stable and commit once after closure. LiquidPressable adds restrained touch-direction tilt and shift using motion.touch. LoadingSkeleton uses semantic surfaces without perpetual shimmer. Keep cached values visible only for their own month; mark refresh in progress and never show an error as zero spending.
