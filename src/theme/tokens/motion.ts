@@ -45,7 +45,7 @@ export const motion = {
     spring: { damping: 23, stiffness: 240, mass: 0.8 },
   },
   swipe: { friction: 2, threshold: 42 },
-  entry: { revealMs: 180 },
+  entry: { revealMs: 180, layoutMs: 220, savedMs: 450 },
   chart: { revealMs: 260 },
   contentPulse: { scale: 1.025, riseMs: 65, settleMs: 100 },
   interaction: {

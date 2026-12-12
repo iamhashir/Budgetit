@@ -2,8 +2,9 @@ import type { PropsWithChildren } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useKeyboardVisible } from '../hooks/useKeyboardVisible';
 import { LiquidPressable } from '../ui/motion';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView,useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   components,
@@ -18,10 +19,16 @@ type ScreenShellProps = PropsWithChildren<{
   compact?: boolean;
   onBack?: () => void;
   standalone?: boolean;
+  responsiveEntry?: boolean;
 }>;
 
-export function ScreenShell({ title, children, compact = false, onBack, standalone = false }: ScreenShellProps) {
+export function ScreenShell({ title, children, compact = false, onBack, standalone = false,responsiveEntry=false }: ScreenShellProps) {
   const { colors } = useDesignSystem();
+  const insets=useSafeAreaInsets();
+  const navigation=components.navigation;
+  const keyboardVisible=useKeyboardVisible();
+  const bottomPadding=standalone||keyboardVisible?spacing.sm:!responsiveEntry?components.screen.bottomContentInset:
+    navigation.root.topPadding+navigation.bar.height+Math.max(insets.bottom,navigation.root.minimumBottomInset)+spacing.md;
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
@@ -50,7 +57,7 @@ export function ScreenShell({ title, children, compact = false, onBack, standalo
       </View>
 
       <SafeAreaView edges={standalone ? ['top','left','right','bottom'] : ['top', 'left', 'right']} style={styles.safeArea}>
-        <View style={[styles.content, standalone && {paddingBottom:spacing.sm}]}>
+        <View style={[styles.content,{paddingBottom:bottomPadding}]}>
           {compact ? <View style={styles.compactHeader}>{onBack && <LiquidPressable profile="subtle" highlightRadius={radii.pill} accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={[styles.back,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}><Ionicons name={'chevron-back'} size={24} color={colors.text}/></LiquidPressable>}<Text accessibilityRole="header" style={[styles.compactTitle, { color: colors.text }]}>{title}</Text></View> : <View style={[styles.headerShadow, { shadowColor: colors.navShadow }]}>
             <LinearGradient
               colors={colors.navRimGradient}
@@ -142,7 +149,6 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: screen.horizontalPadding,
     paddingTop: screen.topPadding,
-    paddingBottom: screen.bottomContentInset,
   },
   headerShadow: {
     borderRadius: header.radius,

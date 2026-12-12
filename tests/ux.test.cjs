@@ -46,3 +46,39 @@ test('daily totals use integer fils and date filters compose',()=>{
  assert.equal(spendingIntensity(0,2650),0);
  assert.ok(spendingIntensity(900,2650)<spendingIntensity(2650,2650));
 });
+
+const {resolveEntryLayout}=load(path.resolve(__dirname,'../src/theme/entryLayout.ts'));
+test('responsive entry uses measured viewport with bounded key sizes and adaptive columns',()=>{
+ const small=resolveEntryLayout(260,270,1);
+ const regular=resolveEntryLayout(340,500,1);
+ const tall=resolveEntryLayout(400,750,1);
+ const largeText=resolveEntryLayout(340,500,2);
+ assert.ok(small.columns<regular.columns);
+ assert.ok(largeText.columns<regular.columns);
+ assert.ok(small.keyHeight>=44);
+ assert.ok(tall.keyHeight>regular.keyHeight);
+ assert.ok(tall.keyHeight<=72);
+ assert.ok(tall.gap>small.gap);
+ assert.ok(tall.categoryHeight<=104);
+ assert.ok(resolveEntryLayout(100,150,3).columns>=1);
+ assert.deepEqual(resolveEntryLayout(0,0),resolveEntryLayout(320,420));
+ assert.ok(resolveEntryLayout(1000,800).columns<=4);
+});
+
+const {canVisitEntryStage,furthestEntryStage,afterAmount}=load(path.resolve(__dirname,'../src/services/entryProgress.ts'));
+test('progress navigation preserves completed stages, including skipped merchant',()=>{
+ assert.equal(afterAmount('amount'),'merchant');
+ assert.equal(afterAmount('category'),'category');
+ assert.equal(furthestEntryStage('category','amount'),'category');
+ assert.equal(canVisitEntryStage('category','category',true),true);
+ assert.equal(canVisitEntryStage('category','category',false),false);
+ assert.equal(canVisitEntryStage('category','merchant',true),false);
+ assert.equal(canVisitEntryStage('amount','category',false),true);
+});
+
+test('category tile width uses the same slots regardless of final row count',()=>{
+ for(const width of [260,340,400,560]){
+   const l=resolveEntryLayout(width,500);
+   assert.ok(Math.abs(l.categoryWidth*l.columns+l.columnGap*(l.columns-1)-width)<0.001);
+ }
+});

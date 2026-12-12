@@ -18,7 +18,7 @@ export function EditExpenseScreen({route,navigation}:NativeStackScreenProps<Root
     void expenseRepository.getById(route.params.id).then(value=>{if(active)setExpense(value&&route.params.repeat?{...value,date:dateKey(new Date())}:value);}).catch(()=>{if(active)setExpense(null);}).finally(()=>{if(active)setLoading(false);});
     return ()=>{active=false;};
   },[route.params.id,route.params.repeat]);
-  return <ScreenShell title={route.params.repeat?"Repeat expense":"Edit expense"} compact standalone onBack={()=>navigation.goBack()}>
+  return <ScreenShell title={route.params.repeat?"Repeat expense":"Edit expense"} compact standalone responsiveEntry onBack={()=>navigation.goBack()}>
     {loading?<ActivityIndicator color={colors.primary}/>:expense?<ExpenseForm key={expense.id} initial={expense} repeat={route.params.repeat} onSaved={()=>{if(navigation.isFocused())navigation.goBack();}}/>:<View><Text accessibilityRole="alert" style={{color:colors.text}}>Unable to load expense.</Text></View>}
   </ScreenShell>;
 }
