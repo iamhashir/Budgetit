@@ -18,13 +18,15 @@ type ScreenShellProps = PropsWithChildren<{
   compact?: boolean;
   onBack?: () => void;
   standalone?: boolean;
+  responsiveEntry?: boolean;
 }>;
 
-export function ScreenShell({ title, children, compact = false, onBack, standalone = false }: ScreenShellProps) {
+export function ScreenShell({ title, children, compact = false, onBack, standalone = false,responsiveEntry=false }: ScreenShellProps) {
   const { colors } = useDesignSystem();
   const insets=useSafeAreaInsets();
   const navigation=components.navigation;
-  const bottomPadding=standalone?spacing.sm:navigation.root.topPadding+navigation.bar.height+Math.max(insets.bottom,navigation.root.minimumBottomInset)+spacing.md;
+  const bottomPadding=standalone?spacing.sm:!responsiveEntry?components.screen.bottomContentInset:
+    navigation.root.topPadding+navigation.bar.height+Math.max(insets.bottom,navigation.root.minimumBottomInset)+spacing.md;
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>

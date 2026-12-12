@@ -57,7 +57,7 @@ export function ExpenseForm({initial,repeat=false,onSaved}:{initial?:Expense;rep
   useEffect(()=>{
     if(!focused||stage==='amount')return;
     const sub=BackHandler.addEventListener('hardwareBackPress',()=>{
-      if(disabled||lock.current)return false;
+      if(disabled||lock.current)return true;
       Keyboard.dismiss();setError('');setStage(stage==='category'?'merchant':'amount');return true;
     });
     return()=>sub.remove();
@@ -93,9 +93,9 @@ export function ExpenseForm({initial,repeat=false,onSaved}:{initial?:Expense;rep
     finally{setSaving(false);}
   }
   const summary=(label:string,value:string,icon:'calculator-outline'|'storefront-outline',next:Stage,large=false)=><LiquidPressable profile="subtle" highlightRadius={radii.md} disabled={disabled} accessibilityRole="button" accessibilityLabel={'Edit '+label+', '+value} onPress={()=>advance(next)} style={styles.summary}>
-    <Ionicons name={icon} size={21} color={colors.primary}/>
-    <View style={styles.summaryText}><Text style={{color:colors.mutedText,fontSize:12,fontWeight:'600'}}>{label}</Text><Text style={{color:colors.text,fontSize:large?components.entry.summary.amountSize:components.entry.field.fontSize,fontWeight:'800',fontVariant:large?['tabular-nums']:undefined}}>{value}</Text></View>
-    <Ionicons name="pencil-outline" size={18} color={colors.mutedText}/>
+    <Ionicons name={icon} size={components.entry.field.iconSize} color={colors.primary}/>
+    <View style={styles.summaryText}><Text style={{color:colors.mutedText,fontSize:components.entry.summary.labelSize,fontWeight:'600'}}>{label}</Text><Text style={{color:colors.text,fontSize:large?components.entry.summary.amountSize:components.entry.field.fontSize,fontWeight:'800',fontVariant:large?['tabular-nums']:undefined}}>{value}</Text></View>
+    <Ionicons name="pencil-outline" size={components.entry.summary.editIconSize} color={colors.mutedText}/>
   </LiquidPressable>;
   if(!ready)return <LoadingSkeleton kind="list"/>;
   return <>
@@ -115,7 +115,7 @@ export function ExpenseForm({initial,repeat=false,onSaved}:{initial?:Expense;rep
             <View style={{gap:layout.columnGap}}>
             <LiquidPressable profile="subtle" highlightRadius={radii.md} disabled={disabled} accessibilityRole="button" accessibilityLabel={'Date, '+dateLabel} onPress={()=>{Keyboard.dismiss();setDateActive(true);setDateOpen(true);}} style={[styles.dateRow,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>
               <Ionicons name="calendar-outline" size={21} color={colors.primary}/>
-              <Text style={{flex:1,color:colors.text,fontSize:15,fontWeight:'700'}}>{dateLabel}</Text>
+              <Text style={{flex:1,color:colors.text,fontSize:components.entry.field.fontSize,fontWeight:'700'}}>{dateLabel}</Text>
               <Text style={{color:colors.mutedText,fontSize:13}}>{fromDateKey(date).toLocaleDateString(undefined,{day:'numeric',month:'short'})}</Text>
               <Ionicons name="chevron-forward" size={19} color={colors.mutedText}/>
             </LiquidPressable>

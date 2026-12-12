@@ -10,9 +10,9 @@ export function AmountEntry({value,onKey,disabled,layout}:{value:string;onKey:(k
   const {colors}=useDesignSystem();
   return <View style={[styles.content,{gap:layout.gap}]}>
     <View style={[styles.hero,{paddingVertical:layout.gap}]} accessible accessibilityLabel={'Expense amount, AED '+(value||'0.00')}>
-      <Text style={{color:colors.mutedText,fontSize:14,fontWeight:'600'}}>Expense amount</Text>
+      <Text style={{color:colors.mutedText,fontSize:components.entry.amount.labelSize,fontWeight:'600'}}>Expense amount</Text>
       <View style={styles.amountRow}>
-        <Text style={{color:colors.primary,fontSize:20,fontWeight:'800'}}>AED</Text>
+        <Text style={{color:colors.primary,fontSize:components.entry.amount.currencySize,fontWeight:'800'}}>AED</Text>
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.4} style={[styles.amount,{fontSize:layout.amountSize,color:value?colors.text:colors.mutedText}]}>{value||'0.00'}</Text>
       </View>
       <LinearGradient colors={colors.bubbleGradient} style={styles.accent}/>
@@ -20,8 +20,8 @@ export function AmountEntry({value,onKey,disabled,layout}:{value:string;onKey:(k
     <View style={{gap:layout.columnGap}}>
     {['123','456','789','.0⌫'].map(row=><View key={row} style={[styles.row,{gap:layout.columnGap}]}>
       {Array.from(row).map(key=><LiquidPressable key={key} containerStyle={{flex:1,minWidth:0}} profile="key" highlightRadius={radii.lg} accessibilityRole="button" accessibilityLabel={key==='⌫'?'Backspace':key==='.'?'Decimal point':key} disabled={disabled}
-        onPress={()=>onKey(key==='⌫'?'back':key)} style={[styles.key,{minHeight:layout.keyHeight,backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>
-        {key==='⌫'?<Ionicons name="backspace-outline" size={25} color={colors.primary}/>:<Text style={{color:colors.text,fontSize:26,fontWeight:'600',fontVariant:['tabular-nums']}}>{key}</Text>}
+        onPress={()=>onKey(key==='⌫'?'back':key)} style={[styles.key,{minHeight:layout.keyHeight,paddingVertical:spacing.xs,backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>
+        {key==='⌫'?<Ionicons name="backspace-outline" size={components.entry.key.iconSize} color={colors.primary}/>:<Text style={{color:colors.text,fontSize:components.entry.key.fontSize,fontWeight:'600',fontVariant:['tabular-nums']}}>{key}</Text>}
       </LiquidPressable>)}
     </View>)}
     </View>
@@ -32,7 +32,7 @@ const styles=StyleSheet.create({
  hero:{flexGrow:1,minHeight:components.entry.amount.heroMinHeight,alignItems:'center',justifyContent:'center',gap:spacing.sm},
  amountRow:{flexDirection:'row',alignItems:'baseline',justifyContent:'center',gap:spacing.xs,maxWidth:'100%'},
  amount:{fontWeight:'800',fontVariant:['tabular-nums'],flexShrink:1},
- accent:{width:64,height:3,borderRadius:radii.pill},
+ accent:{width:components.entry.amount.accentWidth,height:components.entry.progress.trackHeight,borderRadius:radii.pill},
  row:{flexDirection:'row'},
  key:{borderRadius:radii.lg,borderWidth:borderWidths.hairline,alignItems:'center',justifyContent:'center'},
 });

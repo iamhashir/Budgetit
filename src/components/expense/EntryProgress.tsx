@@ -30,7 +30,7 @@ export function EntryProgress({stage,disabled,onChange}:{stage:EntryStage;disabl
 const styles=StyleSheet.create({
  row:{flexDirection:'row',gap:spacing.sm},
  segment:{flex:1,minWidth:0},
- step:{minHeight:components.entry.field.minHeight,justifyContent:'center',gap:spacing.xs},
+ step:{minHeight:components.entry.progress.minHeight,justifyContent:'center',gap:spacing.xs},
  track:{height:components.entry.progress.trackHeight,borderRadius:radii.pill,overflow:'hidden'},
  labelRow:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:spacing.xxs,flexWrap:'wrap'},
 });

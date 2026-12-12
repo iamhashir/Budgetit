@@ -49,7 +49,7 @@ export function MerchantSelector({sectionGap,value,disabled,onSelect,onBusy}:{se
       <TextInput value={query} onChangeText={setQuery} maxLength={80} editable={!blocked} autoCorrect={false}
         accessibilityLabel="Search or add merchant" placeholder="Search or add merchant" placeholderTextColor={colors.mutedText}
         underlineColorAndroid="transparent" returnKeyType="done" onSubmitEditing={()=>{if(candidate)void choose(match??candidate);}}
-        style={{flex:1,minWidth:0,minHeight:48,color:colors.text,fontSize:16,paddingVertical:spacing.xs}}/>
+        style={{flex:1,minWidth:0,minHeight:components.entry.field.minHeight,color:colors.text,fontSize:16,paddingVertical:spacing.xs}}/>
       {query!==''&&<LiquidPressable profile="subtle" accessibilityRole="button" accessibilityLabel="Clear search" disabled={blocked} onPress={()=>setQuery('')} style={styles.clear}><Ionicons name="close-circle" size={20} color={colors.mutedText}/></LiquidPressable>}
     </View>
     {candidate&&!match&&<LiquidPressable profile="capsule" disabled={blocked} accessibilityRole="button" onPress={()=>void choose(candidate)} style={[styles.row,{backgroundColor:colors.primarySoft,borderColor:colors.primary}]}>
@@ -70,8 +70,8 @@ export function MerchantSelector({sectionGap,value,disabled,onSelect,onBusy}:{se
 const styles=StyleSheet.create({
  content:{flexGrow:1},
  search:{borderWidth:borderWidths.hairline,borderRadius:radii.md,paddingHorizontal:spacing.sm,flexDirection:'row',alignItems:'center',gap:spacing.xs},
- clear:{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center'},
+ clear:{minWidth:components.entry.progress.minHeight,minHeight:components.entry.progress.minHeight,alignItems:'center',justifyContent:'center'},
  row:{minHeight:components.entry.field.minHeight,borderWidth:1,borderRadius:radii.md,flexDirection:'row',alignItems:'center',gap:spacing.sm,padding:spacing.sm},
  icon:{width:38,height:38,borderRadius:radii.sm,alignItems:'center',justifyContent:'center'},
- skip:{minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:spacing.xs},
+ skip:{minHeight:components.entry.progress.minHeight,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:spacing.xs},
 });

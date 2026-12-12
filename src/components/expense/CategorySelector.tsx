@@ -14,12 +14,12 @@ export function CategorySelector({layout,value,categories,onChange,disabled,onMa
   const rows=Array.from({length:Math.ceil(options.length/count)},(_,i)=>options.slice(i*count,(i+1)*count));
   return <View style={{gap:layout.columnGap}}>
     <View style={styles.header}>
-      <Text accessibilityRole="header" style={{color:colors.text,fontSize:16,fontWeight:'800'}}>Category</Text>
+      <Text accessibilityRole="header" style={{color:colors.text,fontSize:components.entry.category.headingSize,fontWeight:'800'}}>Category</Text>
       <LiquidPressable profile="subtle" accessibilityRole="button" accessibilityLabel="Manage categories" disabled={disabled} onPress={onManage} style={styles.manage}>
         <Ionicons name="options-outline" size={19} color={colors.primary}/><Text style={{color:colors.primary,fontWeight:'700'}}>Manage</Text>
       </LiquidPressable>
     </View>
-    <View style={{gap:spacing.sm}} accessibilityRole="radiogroup">
+    <View style={{gap:layout.columnGap}} accessibilityRole="radiogroup">
       {rows.map((row,index)=><View key={index} style={[styles.row,{gap:layout.columnGap}]}>
         {row.map(item=>{
           const active=item===value,tint=categoryColor(mode,item);
@@ -27,8 +27,8 @@ export function CategorySelector({layout,value,categories,onChange,disabled,onMa
             <LiquidPressable profile="capsule" highlightRadius={radii.lg} accessibilityRole="radio" accessibilityLabel={item} accessibilityState={{checked:active,disabled}} disabled={disabled}
               onPress={()=>onChange(item)} style={[styles.card,{minHeight:layout.categoryHeight,borderColor:active?tint:colors.border,backgroundColor:active?colors.primarySoft:colors.surfaceGlassStrong}]}>
               <View style={[styles.icon,{backgroundColor:tint+'20'}]}><Ionicons name={categoryIcon(item)} size={components.entry.category.iconSize} color={tint}/></View>
-              {active&&<View pointerEvents="none" style={styles.check}><Ionicons name="checkmark-circle" size={16} color={tint}/></View>}
-              <Text numberOfLines={2} style={{color:colors.text,fontSize:13,fontWeight:active?'800':'600',textAlign:'center'}}>{item}</Text>
+              {active&&<View pointerEvents="none" style={styles.check}><Ionicons name="checkmark-circle" size={components.entry.category.checkSize} color={tint}/></View>}
+              <Text style={{color:colors.text,fontSize:components.entry.category.labelSize,fontWeight:active?'800':'600',textAlign:'center'}}>{item}</Text>
             </LiquidPressable>
           </View>;
         })}
@@ -43,5 +43,5 @@ const styles=StyleSheet.create({
  row:{flexDirection:'row'},
  card:{borderWidth:borderWidths.medium,borderRadius:radii.lg,alignItems:'center',justifyContent:'center',gap:spacing.xs,padding:spacing.xs},
  icon:{width:components.entry.category.iconSurface,height:components.entry.category.iconSurface,borderRadius:radii.sm,alignItems:'center',justifyContent:'center'},
- check:{position:'absolute',top:6,right:6},
+ check:{position:'absolute',top:spacing.xs,right:spacing.xs},
 });
