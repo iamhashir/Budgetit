@@ -1,15 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const fs=require('node:fs');
 const path=require('node:path');
-const ts=require('typescript');
-function load(file){
- const source=fs.readFileSync(file,'utf8');
- const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
- const module={exports:{}};
- new Function('require','module','exports',compiled)(name=>name.startsWith('.')?load(path.resolve(path.dirname(file),name+'.ts')):require(name),module,module.exports);
- return module.exports;
-}
+const {load}=require('./loadTypeScript.cjs');
 const {nextCloudRecord,validateExpenseChange,validateDateRange,canonicalChange}=load(path.resolve(__dirname,'../shared/cloudExpense.ts'));
 const id='12345678-1234-4234-8234-123456789abc';
 const operationId='12345678-1234-4234-8234-123456789def';
@@ -44,14 +36,7 @@ test('canonical operation fingerprint input distinguishes changed payload and ba
 
 // Exercise the real handler bodies against a small in-memory DB/auth adapter.
 // This is not a deployed Convex runtime or a test of transaction atomicity.
-function loadHandler(file){
- const compiled=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
- const module={exports:{}};
- const localRequire=name=>name==='./model'?{query:x=>x,mutation:x=>x}:name.startsWith('.')?load(path.resolve(path.dirname(file),name+'.ts')):require(name);
- new Function('require','module','exports',compiled)(localRequire,module,module.exports);
- return module.exports;
-}
-const handlers=loadHandler(path.resolve(__dirname,'../convex/expenseSync.ts'));
+const handlers=load(path.resolve(__dirname,'../convex/expenseSync.ts'),{'./model':{query:x=>x,mutation:x=>x}});
 function memoryDb(){
  const tables={expenseRecords:[],expenseOperations:[]};
  let seq=0;

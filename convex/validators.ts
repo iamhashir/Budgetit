@@ -1,5 +1,6 @@
 import { v } from 'convex/values';
-export const categoryValidator=v.union(v.literal('Food'),v.literal('Transport'),v.literal('Shopping'),v.literal('Bills'),v.literal('Health'),v.literal('Other'));
+import { CATEGORIES } from '../shared/expense';
+export const categoryValidator=v.union(...CATEGORIES.map(category=>v.literal(category)));
 export const expenseInputValidator=v.object({
   amountCents:v.number(),currency:v.literal('AED'),category:categoryValidator,date:v.string(),note:v.string(),
 });

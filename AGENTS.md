@@ -45,3 +45,8 @@ These rules apply to all development in this repository. Read them before changi
 - Cloud public functions derive ownership solely from verified Convex identity; never accept a client-supplied owner. Keep legacy disabled endpoints closed. Use stable UUIDs, integer fils, runtime validation, indexed bounded reads and typed contracts.
 - Cloud writes must be idempotent by owner/operation ID and use expected server versions. Conflicts require explicit reconciliation, not silent last-write-wins. Preserve content-free tombstones until a retention protocol is designed. Never expire receipts while clients may retry them.
 - Do not activate cloud queries in screens until authenticated account-scoped local storage, durable outbox, migration and sign-out isolation are implemented and tested. Never embed deployment keys or credentials in mobile builds. No production deployment without authorization.
+
+## Code economy
+
+- Prefer native library APIs and inferred types over handwritten adapters. Add wrappers only for shared behavior, security, or a stable boundary. Keep a single source for business validation, constants, and test infrastructure.
+- Remove unused modules rather than implementing speculative layers; retain meaningful security checks, tests and readable boundaries. Measure reductions without counting generated code or compressing formatting. Use direct Convex hooks with typed references when authenticated sync is activated; skip subscriptions while disabled and remount on account changes.
