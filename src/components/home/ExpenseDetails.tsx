@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { LiquidPressable } from '../../ui/motion';
 import { StyleSheet, Text, View } from 'react-native';
-import { SymbolView } from 'expo-symbols';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import type { Expense } from '../../database/schema';
 import { radii, spacing, useDesignSystem } from '../../theme';
 import { expenseCategoryColors } from '../../theme/tokens/expense';
@@ -19,7 +19,7 @@ export function ExpenseDetails({ expense, visible, close, onClosed, edit, remove
   return <ExpenseSheet visible={visible && expense!==null} title={expense?.category ?? 'Category'} close={close} onClosed={onClosed} dismissEnabled={!busy}>
     {expense && <View style={styles.content}>
       <View style={[styles.hero,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.glassBorder}]}>
-        <View style={[styles.icon,{backgroundColor:tint+'20'}]}><SymbolView name={categoryIcons[expense.category]} size={30} tintColor={tint}/></View>
+        <View style={[styles.icon,{backgroundColor:tint+'20'}]}><Ionicons name={categoryIcons[expense.category]} size={30} color={tint}/></View>
         <Text style={{color:colors.mutedText,fontSize:14,fontWeight:'600'}}>{expense.category}</Text>
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.55} style={{color:colors.text,fontSize:34,fontWeight:'800',fontVariant:['tabular-nums']}}>{formatAED(expense.amountCents)}</Text>
       </View>
@@ -35,7 +35,7 @@ export function ExpenseDetails({ expense, visible, close, onClosed, edit, remove
         <LiquidPressable profile="capsule" highlightRadius={radii.md} disabled={busy} accessibilityRole="button" onPress={edit} style={styles.primary}>
           <LinearGradient colors={colors.bubbleGradient} style={styles.action}><Text style={{color:colors.activeText,fontWeight:'800'}}>Edit expense</Text></LinearGradient>
         </LiquidPressable>
-        <LiquidPressable profile="subtle" highlightRadius={radii.md} disabled={busy} accessibilityRole="button" onPress={()=>setConfirm(true)} style={[styles.action,{borderWidth:1,borderColor:colors.border,borderRadius:radii.md}]}><SymbolView name={{ios:'trash',android:'delete',web:'delete'}} size={20} tintColor={colors.danger}/><Text style={{color:colors.danger,fontWeight:'700'}}>Delete expense</Text></LiquidPressable>
+        <LiquidPressable profile="subtle" highlightRadius={radii.md} disabled={busy} accessibilityRole="button" onPress={()=>setConfirm(true)} style={[styles.action,{borderWidth:1,borderColor:colors.border,borderRadius:radii.md}]}><Ionicons name={'trash-outline'} size={20} color={colors.danger}/><Text style={{color:colors.danger,fontWeight:'700'}}>Delete expense</Text></LiquidPressable>
       </>}
     </View>}
   </ExpenseSheet>;

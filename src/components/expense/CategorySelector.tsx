@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { SymbolView } from 'expo-symbols';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { CATEGORIES, type Category } from '../../database/schema';
 import { radii, spacing, useDesignSystem } from '../../theme';
 import { expenseCategoryColors } from '../../theme/tokens/expense';
@@ -20,8 +20,8 @@ export function CategorySelector({ value, onChange, disabled }: { value: Categor
           <LiquidPressable profile="capsule" highlightRadius={radii.lg} accessibilityRole="radio" accessibilityLabel={category} accessibilityState={{ checked: active, disabled }} disabled={disabled}
             onPress={() => onChange(category)}
             style={[styles.card, { borderColor: active ? tint : colors.border, backgroundColor: active ? colors.primarySoft : colors.surfaceGlassStrong }]}>
-            <View style={[styles.icon, { backgroundColor: tint + '20' }]}><SymbolView name={categoryIcons[category]} size={24} tintColor={tint}/></View>
-            {active && <View pointerEvents="none" style={styles.check}><SymbolView name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }} size={16} tintColor={tint}/></View>}
+            <View style={[styles.icon, { backgroundColor: tint + '20' }]}><Ionicons name={categoryIcons[category]} size={24} color={tint}/></View>
+            {active && <View pointerEvents="none" style={styles.check}><Ionicons name={'checkmark-circle'} size={16} color={tint}/></View>}
             <Text style={{ color: colors.text, fontSize: 13, fontWeight: active ? '800' : '600', textAlign: 'center' }}>{category}</Text>
           </LiquidPressable>
         </View>;

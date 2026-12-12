@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { SymbolView } from 'expo-symbols';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { radii, spacing, useDesignSystem } from '../../theme';
 import { LiquidPressable } from '../../ui/motion';
 import { calendarRows, spendingIntensity } from '../../services/calendar';
@@ -17,11 +17,11 @@ export function CalendarGrid({period,onPeriod,selected,onDay,activity,disabled=f
   function openJump(){setYear(period.year);setJump(true);}
   return <View style={styles.stack}>
     <View style={styles.header}>
-      <LiquidPressable profile="subtle" disabled={jump?year===1900:period.year===1900&&period.month===1} accessibilityRole="button" accessibilityLabel={jump?'Previous year':'Previous month'} onPress={()=>jump?setYear(y=>y-1):onPeriod(shiftMonth(period,-1))} style={styles.arrow}><SymbolView name={{ios:'chevron.left',android:'chevron_left',web:'chevron_left'}} size={22} tintColor={colors.primary}/></LiquidPressable>
+      <LiquidPressable profile="subtle" disabled={jump?year===1900:period.year===1900&&period.month===1} accessibilityRole="button" accessibilityLabel={jump?'Previous year':'Previous month'} onPress={()=>jump?setYear(y=>y-1):onPeriod(shiftMonth(period,-1))} style={styles.arrow}><Ionicons name={'chevron-back'} size={22} color={colors.primary}/></LiquidPressable>
       <LiquidPressable profile="capsule" containerStyle={{flex:1,minWidth:0}} highlightRadius={radii.pill} accessibilityRole="button" accessibilityLabel={jump?'Return to calendar':monthLabel(period)+', choose month and year'} onPress={()=>jump?setJump(false):openJump()} style={styles.title}>
-        <Text style={{color:colors.text,fontSize:17,fontWeight:'800',textAlign:'center'}}>{jump?year:monthLabel(period)}</Text><SymbolView name={{ios:'chevron.down',android:'expand_more',web:'expand_more'}} size={18} tintColor={colors.primary}/>
+        <Text style={{color:colors.text,fontSize:17,fontWeight:'800',textAlign:'center'}}>{jump?year:monthLabel(period)}</Text><Ionicons name={'chevron-down'} size={18} color={colors.primary}/>
       </LiquidPressable>
-      <LiquidPressable profile="subtle" disabled={jump?year===9999:period.year===9999&&period.month===12} accessibilityRole="button" accessibilityLabel={jump?'Next year':'Next month'} onPress={()=>jump?setYear(y=>y+1):onPeriod(shiftMonth(period,1))} style={styles.arrow}><SymbolView name={{ios:'chevron.right',android:'chevron_right',web:'chevron_right'}} size={22} tintColor={colors.primary}/></LiquidPressable>
+      <LiquidPressable profile="subtle" disabled={jump?year===9999:period.year===9999&&period.month===12} accessibilityRole="button" accessibilityLabel={jump?'Next year':'Next month'} onPress={()=>jump?setYear(y=>y+1):onPeriod(shiftMonth(period,1))} style={styles.arrow}><Ionicons name={'chevron-forward'} size={22} color={colors.primary}/></LiquidPressable>
     </View>
     {jump?<View style={styles.stack}>{Array.from({length:4},(_,row)=><View key={row} style={styles.week}>{Array.from({length:3},(_,col)=>{
       const month=row*3+col+1,active=period.year===year&&period.month===month;

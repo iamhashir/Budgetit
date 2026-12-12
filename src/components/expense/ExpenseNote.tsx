@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { SymbolView } from 'expo-symbols';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { radii, spacing, useDesignSystem } from '../../theme';
 import { LiquidPressable } from '../../ui/motion';
 
@@ -9,9 +9,9 @@ export function ExpenseNote({ value, onChange, disabled }: { value: string; onCh
   const [expanded, setExpanded] = useState(false);
   return <View style={[styles.card,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>
     <LiquidPressable profile="subtle" highlightRadius={radii.md} disabled={disabled} accessibilityRole="button" accessibilityState={{expanded,disabled}} onPress={()=>setExpanded(v=>!v)} style={styles.row}>
-      <SymbolView name={{ios:'note.text',android:'notes',web:'notes'}} size={20} tintColor={colors.primary}/>
+      <Ionicons name={'document-text-outline'} size={20} color={colors.primary}/>
       <Text numberOfLines={1} style={{flex:1,color:value?colors.text:colors.mutedText,fontSize:15,fontWeight:'600'}}>{value&&!expanded?value:'Add a note (optional)'}</Text>
-      <SymbolView name={expanded?{ios:'chevron.up',android:'expand_less',web:'expand_less'}:{ios:'chevron.down',android:'expand_more',web:'expand_more'}} size={20} tintColor={colors.mutedText}/>
+      <Ionicons name={expanded?'chevron-up':'chevron-down'} size={20} color={colors.mutedText}/>
     </LiquidPressable>
     {expanded && <TextInput accessibilityLabel="Expense note" editable={!disabled} value={value} onChangeText={onChange} multiline maxLength={160} placeholder="What was this for?" placeholderTextColor={colors.mutedText} style={[styles.input,{color:colors.text,borderColor:colors.border}]} />}
   </View>;
