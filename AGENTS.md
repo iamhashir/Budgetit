@@ -50,3 +50,8 @@ These rules apply to all development in this repository. Read them before changi
 
 - Prefer native library APIs and inferred types over handwritten adapters. Add wrappers only for shared behavior, security, or a stable boundary. Keep a single source for business validation, constants, and test infrastructure.
 - Remove unused modules rather than implementing speculative layers; retain meaningful security checks, tests and readable boundaries. Measure reductions without counting generated code or compressing formatting. Use direct Convex hooks with typed references when appropriate; skip subscriptions while disabled and isolate each deployment's local data.
+
+## Startup and iconography
+
+- Gate the first cloud-enabled launch on a complete persisted snapshot (not the first page or a fixed animation delay). Bound network waiting to five seconds and allow local use with a pending-sync label; cached launches must not wait for the cloud. Keep sync running after the splash. Preload the shared icon font before presenting normal navigation, use semantic colors and respect reduced motion.
+- Use the Ionicons pack consistently across navigation, category, calendar and action icons. Keep icon names typed, preserve labels/touch targets and existing layout. Do not add another icon library for individual icons.

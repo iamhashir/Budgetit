@@ -1,5 +1,6 @@
 // Only created inside the separate demo cache, never in budgetit.db.
 export const CREATE_SYNC_SQL=`
+  CREATE TABLE IF NOT EXISTS cloud_bootstrap (id INTEGER PRIMARY KEY CHECK (id=1));
   CREATE TABLE IF NOT EXISTS cloud_versions (
     id TEXT PRIMARY KEY NOT NULL, version INTEGER NOT NULL
   );

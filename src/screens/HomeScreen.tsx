@@ -1,3 +1,4 @@
+import { useInitialCloudPending } from '../convex/ConvexClientProvider';
 import { useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
@@ -25,6 +26,7 @@ const PAGE_SIZE=5;
 
 export function HomeScreen({navigation}: BottomTabScreenProps<RootTabParamList,'Home'>) {
   const {colors}=useDesignSystem();
+  const initialCloudPending=useInitialCloudPending();
   const [period,setPeriod]=useState(currentMonth);
   const [category,setCategory]=useState<Category|null>(null);
   const actions=useExpenseActions();
@@ -37,6 +39,7 @@ export function HomeScreen({navigation}: BottomTabScreenProps<RootTabParamList,'
   return <ScreenShell title="Home" compact>
     <ScrollView style={styles.flex} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} colors={[colors.primary]}/>} >
       <MonthSelector period={period} onChange={selectMonth} onDay={(next,day)=>{selectMonth(next);root?.navigate('Transactions',{period:next,category:null,day});}}/>
+      {initialCloudPending&&<Text accessibilityLiveRegion="polite" style={{color:colors.mutedText,fontSize:12}}>Local data · Sync pending</Text>}
       {refreshing && <View style={styles.refresh}><ActivityIndicator size="small" color={colors.primary}/><Text style={{color:colors.mutedText,fontSize:12}}>Updating…</Text></View>}
       {loading ? <LoadingSkeleton/>
       : error ? <View style={[styles.state,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>

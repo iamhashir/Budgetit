@@ -237,3 +237,7 @@ Normal builds keep their existing private SQLite database. The optional demo bui
 3. Test add/edit/delete/undo across two devices, airplane mode/reconnect, process death with pending writes, simultaneous edits, conflict preservation, retries and disabled-server behavior. The test cache does not import any existing budgetit.db records. Turn demo mode off and rebuild to return to the original local database.
 
 The revision subscription uses Convex's WebSocket client, with paginated snapshot reconciliation. Snapshot absence never removes local records; tombstones do. A pending conflict is retained until a future recovery UI is implemented; diagnostics log no expense content. Background/killed app synchronization is not implemented: it resumes when the app runs again. No cloud deployment or data upload has been performed by this PR.
+
+## Startup experience
+
+A themed in-app loading screen waits for local database initialization, the Ionicons font and (on the first cloud-enabled launch only) the first complete cloud snapshot. A durable bootstrap marker is written after all snapshot pages have been merged. After five seconds of cloud waiting the app opens with local data and a pending-sync label; background reconciliation continues. Subsequent starts with a completed snapshot open from cache without waiting for the network. The native OS launch screen and launcher icon are unchanged. Test fresh install online/offline, genuinely empty cloud, multi-page snapshot, app restart with cached data, reconnect, light/dark and reduced motion.

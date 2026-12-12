@@ -1,10 +1,14 @@
 import type { FunctionReturnType } from 'convex/server';
 import { convexClient } from './client';
 import { expenseApi } from './expenseApi';
+import { getDatabase } from '../database/client';
+import { serializeWrite } from '../database/writeQueue';
 import { expenseRepository } from '../repositories/expenseRepository';
 import { acknowledgeCloudOperation,markCloudConflict,mergeCloudPage,nextCloudOperation } from '../repositories/cloudOutbox';
 
 let active=false,running=false,requested=false;
+let initialSnapshotComplete=false;
+let onInitialSnapshot:(()=>void)|undefined;
 let retry:ReturnType<typeof setTimeout>|undefined;
 
 async function synchronize(){
@@ -29,7 +33,15 @@ async function synchronize(){
     while(active){
       const page:FunctionReturnType<typeof expenseApi.snapshot>=await convexClient.query(expenseApi.snapshot,{paginationOpts:{cursor,numItems:50}});
       if(await mergeCloudPage(page.page))expenseRepository.invalidate();
-      if(page.isDone)break;
+      if(page.isDone){
+        if(!initialSnapshotComplete){
+          const db=await getDatabase();
+          await serializeWrite(()=>db.runAsync('INSERT OR IGNORE INTO cloud_bootstrap(id) VALUES(1)'));
+          initialSnapshotComplete=true;
+        }
+        onInitialSnapshot?.();
+        break;
+      }
       if(page.continueCursor===cursor)throw new Error('Cloud cursor did not advance');
       cursor=page.continueCursor;
     }
@@ -46,14 +58,15 @@ function requestSync(){
   requested=true;
   if(!retry)void synchronize();
 }
-export function startCloudSync(){
+export function startCloudSync(onReady:()=>void){
   active=true;
+  onInitialSnapshot=onReady;
   const unsubscribeLocal=expenseRepository.subscribe(requestSync);
   const watch=convexClient.watchQuery(expenseApi.revision,{});
   const unsubscribeCloud=watch.onUpdate(requestSync);
   requestSync();
   return ()=>{
-    active=false;requested=false;
+    active=false;requested=false;onInitialSnapshot=undefined;
     if(retry){clearTimeout(retry);retry=undefined;}
     unsubscribeLocal();unsubscribeCloud();
   };
