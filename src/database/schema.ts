@@ -22,3 +22,12 @@ export const UPGRADE_V4_SQL=`
     version INTEGER NOT NULL DEFAULT 0, pending_id TEXT
   );
 `;
+
+export const UPGRADE_V5_SQL=`
+  CREATE TABLE IF NOT EXISTS expense_names (
+    category TEXT NOT NULL, key TEXT NOT NULL, name TEXT NOT NULL,
+    pending INTEGER NOT NULL CHECK(pending IN (0,1)),
+    PRIMARY KEY(category,key)
+  );
+  CREATE INDEX IF NOT EXISTS expense_names_pending ON expense_names(pending,category,key);
+`;

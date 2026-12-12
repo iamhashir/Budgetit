@@ -4,6 +4,7 @@ import { expenseApi } from './expenseApi';
 import { getDatabase } from '../database/client';
 import { serializeWrite } from '../database/writeQueue';
 import { nextCategoryOperation,acknowledgeCategory,mergeCategoryPage } from '../repositories/categoryRepository';
+import { nextExpenseName,mergeExpenseNames } from '../repositories/expenseNameRepository';
 import { expenseRepository } from '../repositories/expenseRepository';
 import { acknowledgeCloudOperation,markCloudConflict,mergeCloudPage,nextCloudOperation } from '../repositories/cloudOutbox';
 
@@ -43,6 +44,20 @@ async function synchronize(){
       if(page.isDone)break;
       if(page.continueCursor===categoryCursor)throw new Error('Category cursor did not advance');
       categoryCursor=page.continueCursor;
+    }
+    for(let i=0;i<50&&active;i++){
+      const record=await nextExpenseName();
+      if(!record)break;
+      await mergeExpenseNames([await convexClient.mutation(expenseApi.addName,{record})]);
+      if(i===49)requested=true;
+    }
+    let nameCursor:string|null=null;
+    while(active){
+      const page:FunctionReturnType<typeof expenseApi.names>=await convexClient.query(expenseApi.names,{paginationOpts:{cursor:nameCursor,numItems:50}});
+      await mergeExpenseNames(page.page);
+      if(page.isDone)break;
+      if(page.continueCursor===nameCursor)throw new Error('Name cursor did not advance');
+      nameCursor=page.continueCursor;
     }
     let cursor:string|null=null;
     while(active){

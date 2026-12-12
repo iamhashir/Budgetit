@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { radii, spacing, useDesignSystem } from '../../theme';
@@ -7,6 +7,7 @@ import { parseAmountCents, type Expense } from '../../database/schema';
 import { expenseRepository } from '../../repositories/expenseRepository';
 import { AmountInput, NumericKeypad } from './AmountInput';
 import { useCategories } from '../../hooks/useCategories';
+import { ExpenseNamePicker } from './ExpenseNamePicker';
 import { CategoryManager } from './CategoryManager';
 import { CategorySelector } from './CategorySelector';
 import { ExpenseDatePicker } from './ExpenseDatePicker';
@@ -26,6 +27,8 @@ export function ExpenseForm({ initial, repeat=false, onSaved }: { initial?: Expe
   const {categories,ready:categoriesReady,error:categoriesError,retry:retryCategories}=useCategories();
   const [categoryOpen,setCategoryOpen]=useState(false);
   const [categoryActive,setCategoryActive]=useState(false);
+  const [nameOpen,setNameOpen]=useState(false);
+  const [nameActive,setNameActive]=useState(false);
   const [recent,setRecent]=useState<string[]>([]);
   const revision=useSyncExternalStore(expenseRepository.subscribe,expenseRepository.getRevision,expenseRepository.getRevision);
   useEffect(()=>{
@@ -44,7 +47,7 @@ export function ExpenseForm({ initial, repeat=false, onSaved }: { initial?: Expe
   const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
   useEffect(()=>()=>{if(timer.current)clearTimeout(timer.current);},[]);
   const categoryDisabled=!ready||saving||saved||amountEditor.active||dateActive;
-  const disabled=categoryDisabled||categoryActive;
+  const disabled=categoryDisabled||categoryActive||nameActive;
   const historical=Boolean(initial&&!repeat&&category===initial.category);
   const selected=historical||categories.includes(category)?category:'';
   const today=dateKey(new Date());
@@ -76,12 +79,15 @@ export function ExpenseForm({ initial, repeat=false, onSaved }: { initial?: Expe
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS==='ios'?'padding':undefined}>
       <ScrollView style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <AmountInput value={amount} disabled={disabled} open={()=>open('amount')}/>
-        <Text accessibilityRole="header" style={[styles.label,{color:colors.text}]}>Title <Text style={{color:colors.mutedText,fontSize:13,fontWeight:"400"}}>· Optional</Text></Text>
-        <TextInput value={title} onChangeText={title=>{if(!lock.current)change({title});}} editable={!disabled} maxLength={80}
-          accessibilityLabel="Transaction title" placeholder="e.g. Weekly groceries" placeholderTextColor={colors.mutedText}
-          underlineColorAndroid="transparent" returnKeyType="done" style={[styles.titleInput,{color:colors.text,backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}/>
         {categoriesError?<LiquidPressable profile="subtle" accessibilityRole="button" onPress={retryCategories} style={styles.dateRow}><Text style={{color:colors.danger}}>Unable to load categories · Retry</Text></LiquidPressable>:null}
-        <CategorySelector value={selected} categories={categories} disabled={disabled||!categoriesReady} onManage={()=>{Keyboard.dismiss();setCategoryActive(true);setCategoryOpen(true);}} onChange={category=>{if(!lock.current)change({category});}}/>
+        <CategorySelector value={selected} categories={categories} disabled={disabled||!categoriesReady} onManage={()=>{Keyboard.dismiss();setCategoryActive(true);setCategoryOpen(true);}} onChange={category=>{if(!lock.current)change(current=>({category,...(current.category!==category?{title:''}:{})}));}}/>
+        <Text accessibilityRole="header" style={[styles.label,{color:colors.text}]}>Expense name <Text style={{color:colors.mutedText,fontSize:13,fontWeight:'400'}}>· Optional</Text></Text>
+        <LiquidPressable profile="subtle" highlightRadius={radii.md} accessibilityRole="button" accessibilityLabel={title?'Expense name, '+title:'Choose expense name'} disabled={disabled||!selected}
+          onPress={()=>{Keyboard.dismiss();setNameActive(true);setNameOpen(true);}} style={[styles.dateRow,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>
+          <Ionicons name="pricetag-outline" size={21} color={colors.primary}/>
+          <Text style={{flex:1,color:title?colors.text:colors.mutedText,fontSize:15,fontWeight:'600'}}>{title||'Choose or add a name'}</Text>
+          <Ionicons name="chevron-forward" size={19} color={colors.mutedText}/>
+        </LiquidPressable>
         <LiquidPressable profile="subtle" haptic="none" highlightRadius={radii.md} disabled={disabled} accessibilityRole="button" accessibilityLabel={`Date, ${dateLabel}, ${date}`} onPress={()=>open('date')} style={[styles.dateRow,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>
           <Ionicons name={'calendar-outline'} size={21} color={colors.primary}/>
           <Text style={{flex:1,color:colors.text,fontSize:15,fontWeight:'700'}}>{dateLabel}</Text>
@@ -96,7 +102,8 @@ export function ExpenseForm({ initial, repeat=false, onSaved }: { initial?: Expe
         <SaveExpenseButton editing={Boolean(initial&&!repeat)} saving={saving} saved={saved} disabled={disabled||!categoriesReady||!selected} onPress={save}/>
       </View>
     </KeyboardAvoidingView>
-    <CategoryManager visible={categoryOpen} categories={categories} close={()=>setCategoryOpen(false)} onClosed={()=>setCategoryActive(false)} onAdded={category=>change({category})} onRemoved={name=>{if(name===category&&!historical)change({category:categories.find(c=>c!==name)??'Food'});}}/>
+    <CategoryManager visible={categoryOpen} categories={categories} close={()=>setCategoryOpen(false)} onClosed={()=>setCategoryActive(false)} onAdded={category=>change(current=>({category,...(current.category!==category?{title:''}:{})}))} onRemoved={name=>{if(name===category&&!historical)change({category:categories.find(c=>c!==name)??'Food',title:''});}}/>
+    <ExpenseNamePicker category={category} value={title} visible={nameOpen} close={()=>setNameOpen(false)} onClosed={()=>setNameActive(false)} select={title=>change({title})}/>
     <NumericKeypad visible={amountEditor.visible} value={amountEditor.value} close={amountEditor.close} onClosed={amountEditor.closed} recent={initial?[]:recent} onPreset={amountEditor.preset} onChange={amountEditor.key}/>
     <ExpenseDatePicker visible={dateOpen} value={date} select={date=>{if(!lock.current&&dateOpen)change({date});}} close={()=>setDateOpen(false)} onClosed={()=>setDateActive(false)}/>
   </>;
@@ -105,7 +112,6 @@ const styles=StyleSheet.create({
   flex:{flex:1},
   content:{gap:spacing.sm,paddingBottom:spacing.md},
   label:{fontSize:16,fontWeight:'800',marginTop:spacing.xs},
-  titleInput:{minHeight:48,borderWidth:1,borderRadius:radii.md,paddingHorizontal:spacing.md,fontSize:16},
   dateRow:{minHeight:50,borderWidth:1,borderRadius:radii.md,paddingHorizontal:spacing.md,flexDirection:'row',alignItems:'center',gap:spacing.sm},
   footer:{gap:spacing.sm,paddingTop:spacing.sm},
 });

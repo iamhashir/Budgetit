@@ -13,4 +13,6 @@ export const expenseApi={
   revision:reference('revision'),
   categories:reference('categories'),
   setCategory:reference('setCategory'),
+  names:reference('names'),
+  addName:reference('addName'),
 };

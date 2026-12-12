@@ -38,7 +38,7 @@ test('canonical operation fingerprint input distinguishes changed payload and ba
 // This is not a deployed Convex runtime or a test of transaction atomicity.
 const handlers=load(path.resolve(__dirname,'../convex/expenseSync.ts'),{'./model':{query:x=>x,mutation:x=>x}});
 function memoryDb(){
- const tables={expenseRecords:[],expenseOperations:[],expenseSyncState:[],categoryPreferences:[]};
+ const tables={expenseRecords:[],expenseOperations:[],expenseSyncState:[],categoryPreferences:[],expenseNames:[]};
  let seq=0;
  return {
    query(table){
@@ -147,4 +147,16 @@ test('title is optional for legacy payloads and fingerprint remains stable',()=>
  const edited=nextCloudRecord(first,{...create,expectedVersion:1},time);
  assert.equal(edited.data.title,'Lunch');
  assert.throws(()=>validateExpenseChange({...titled,change:{...titled.change,data:{...data,title:'a'.repeat(81)}}}));
+});
+
+test('expense name catalogue is category scoped and creation is idempotent',async()=>{
+ process.env.BUDGETIT_ENABLE_UNAUTHENTICATED_DEMO='1';
+ const a=ctx(memoryDb()),paginationOpts={numItems:50,cursor:null};
+ const entry={category:'Shopping',key:'day to day supermarket',name:'Day to Day Supermarket'};
+ assert.deepEqual(await handlers.addName.handler(a,{record:entry}),entry);
+ assert.deepEqual(await handlers.addName.handler(a,{record:{...entry,name:'day to day supermarket'}}),entry);
+ assert.equal(await handlers.revision.handler(a,{}),1);
+ await handlers.addName.handler(a,{record:{...entry,category:'Food'}});
+ assert.equal((await handlers.names.handler(a,{paginationOpts})).page.length,2);
+ await assert.rejects(handlers.addName.handler(a,{record:{...entry,key:'bad'}}),/Invalid expense name/);
 });

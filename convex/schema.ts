@@ -29,5 +29,6 @@ export default defineSchema({
     version: v.number(),
   }).index('by_owner_operation', ['owner','operationId']),
   categoryPreferences: defineTable({owner:v.string(),name:v.string(),enabled:v.boolean(),version:v.number()}).index('by_owner_name',['owner','name']),
+  expenseNames: defineTable({owner:v.string(),category:v.string(),key:v.string(),name:v.string()}).index('by_owner_category_key',['owner','category','key']),
   expenseSyncState: defineTable({owner:v.string(),revision:v.number()}).index('by_owner',['owner']),
 });

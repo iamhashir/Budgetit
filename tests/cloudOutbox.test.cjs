@@ -5,7 +5,7 @@ const {DatabaseSync}=require('node:sqlite');
 const {randomUUID}=require('node:crypto');
 const {load}=require('./loadTypeScript.cjs');
 const source=file=>path.resolve(__dirname,'..',file);
-const {CREATE_EXPENSES_SQL,UPGRADE_V4_SQL}=load(source('src/database/schema.ts'));
+const {CREATE_EXPENSES_SQL,UPGRADE_V4_SQL,UPGRADE_V5_SQL}=load(source('src/database/schema.ts'));
 const {CREATE_SYNC_SQL}=load(source('src/database/syncSchema.ts'));
 const {serializeWrite}=load(source('src/database/writeQueue.ts'));
 const data={amountCents:1250,currency:'AED',category:'Food',date:'2026-12-12',note:'Test'};
@@ -16,6 +16,7 @@ function setup(enabled=true){
   if(enabled)sql.exec(CREATE_SYNC_SQL);
   sql.exec('CREATE TABLE expense_draft(id INTEGER PRIMARY KEY); INSERT INTO expense_draft VALUES(1);');
   sql.exec(UPGRADE_V4_SQL);
+  sql.exec(UPGRADE_V5_SQL);
   const db={
     async runAsync(q,...args){return sql.prepare(q).run(...args);},
     async getFirstAsync(q,...args){return sql.prepare(q).get(...args)??null;},
@@ -36,7 +37,8 @@ function setup(enabled=true){
     '../database/writeQueue':{serializeWrite},
   }).expenseRepository;
   const category=load(source('src/repositories/categoryRepository.ts'),{'expo-crypto':{randomUUID},'../convex/config':config,'../database/client':{getDatabase:async()=>db},'../database/writeQueue':{serializeWrite},'./expenseRepository':{expenseRepository:repo}});
-  return {db,sql,outbox,repo,category};
+  const names=load(source('src/repositories/expenseNameRepository.ts'),{'../convex/config':config,'../database/client':{getDatabase:async()=>db},'../database/writeQueue':{serializeWrite},'./expenseRepository':{expenseRepository:repo}});
+  return {db,sql,outbox,repo,category,names};
 }
 test('offline mutations persist ordered operations, deletion and undo; remote records do not echo',async()=>{
   const {sql,repo,outbox}=setup();
@@ -100,16 +102,17 @@ test('first cloud startup completes only after the final persisted page, includi
   const second=new Promise(resolve=>{releaseSecond=resolve;});
   const waiting=new Promise(resolve=>{secondRequested=resolve;});
   const client={watchQuery:()=>({onUpdate:()=>()=>{}}),query:async(name)=>{
-    if(name==='categories')return {page:[],isDone:true,continueCursor:''};
+    if(name==='categories'||name==='names')return {page:[],isDone:true,continueCursor:''};
     const index=pulled++;
     if(index===1){secondRequested();await second;}
     return pages[index];
   }};
   const {startCloudSync}=load(source('src/convex/syncWorker.ts'),{
-    './client':{convexClient:client},'./expenseApi':{expenseApi:{snapshot:'snapshot',revision:'revision',categories:'categories'}},
+    './client':{convexClient:client},'./expenseApi':{expenseApi:{snapshot:'snapshot',revision:'revision',categories:'categories',names:'names'}},
     '../database/client':{getDatabase:async()=>db},'../database/writeQueue':{serializeWrite},
     '../repositories/expenseRepository':{expenseRepository:{subscribe:()=>()=>{},invalidate:()=>{}}},
     '../repositories/categoryRepository':{nextCategoryOperation:async()=>null,acknowledgeCategory:async()=>{},mergeCategoryPage:async()=>{}},
+    '../repositories/expenseNameRepository':{nextExpenseName:async()=>null,mergeExpenseNames:async()=>{}},
     '../repositories/cloudOutbox':{...outbox,mergeCloudPage:async page=>{merged++;return outbox.mergeCloudPage(page);}},
   });
   let ready;
@@ -153,7 +156,7 @@ test('SQLite v2 migrates existing Other, drafts and cloud queue without losing d
   sql.exec("INSERT INTO cloud_versions VALUES('old',1); INSERT INTO cloud_outbox(operation_id,expense_id,expected_version,payload) VALUES('queued','old',1,'{}');");
   const {migrateDatabase}=load(source('src/database/migrations.ts'));
   await migrateDatabase({execAsync:async q=>sql.exec(q),getFirstAsync:async q=>sql.prepare(q).get()});
-  assert.equal(sql.prepare('PRAGMA user_version').get().user_version,4);
+  assert.equal(sql.prepare('PRAGMA user_version').get().user_version,5);
   assert.equal(sql.prepare('SELECT category FROM expenses WHERE id=?').get('old').category,'Other');
   assert.equal(sql.prepare('SELECT category FROM expense_draft').get().category,'Other');
   assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM cloud_outbox').get().n,1);
@@ -203,5 +206,26 @@ test('titles are queued, edited and received from the cloud',async()=>{
   await outbox.acknowledgeCloudOperation(edited,2);
   await outbox.mergeCloudPage([{id:expense.id,version:3,createdAt:time,updatedAt:time,data:{...data,title:'Client lunch'}}]);
   assert.equal((await repo.getById(expense.id)).title,'Client lunch');
+ }finally{sql.close();}
+});
+
+test('reusable names persist without expenses, are category scoped and deduplicate',async()=>{
+ const {sql,repo,names}=setup();
+ try{
+  const a=await names.addExpenseName('Shopping','Day to Day Supermarket');
+  const b=await names.addExpenseName('Shopping','day   to day supermarket');
+  assert.deepEqual(a,b);
+  assert.equal(a.name,'Day to Day Supermarket');
+  assert.deepEqual(await names.getExpenseNames('Food'),[]);
+  await names.addExpenseName('Food','Day to Day Supermarket');
+  assert.equal((await names.getExpenseNames('Food')).length,1);
+  assert.equal((await repo.getAll()).length,0);
+  const pending=await names.nextExpenseName();
+  await names.mergeExpenseNames([{...pending,name:'Day to day supermarket'}]);
+  assert.equal((await names.getExpenseNames(pending.category))[0].name,'Day to day supermarket');
+  assert.notEqual((await names.nextExpenseName()).category,pending.category);
+  await repo.add({...data,category:'Shopping',title:'Carrefour'});
+  assert.equal((await names.getExpenseNames('Shopping')).length,2);
+  await assert.rejects(names.addExpenseName('Shopping','   '));
  }finally{sql.close();}
 });
