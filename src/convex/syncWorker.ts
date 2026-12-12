@@ -39,7 +39,9 @@ async function synchronize(){
           await serializeWrite(()=>db.runAsync('INSERT OR IGNORE INTO cloud_bootstrap(id) VALUES(1)'));
           initialSnapshotComplete=true;
         }
-        onInitialSnapshot?.();
+        const ready=onInitialSnapshot;
+        onInitialSnapshot=undefined;
+        ready?.();
         break;
       }
       if(page.continueCursor===cursor)throw new Error('Cloud cursor did not advance');

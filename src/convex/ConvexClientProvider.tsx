@@ -36,7 +36,7 @@ export function ConvexClientProvider({children}:PropsWithChildren){
       if(cached)snapshotReady();
       else deadline=setTimeout(showApp,INITIAL_SYNC_WAIT_MS);
       stop=startCloudSync(snapshotReady);
-    }).catch(()=>{showApp();});
+    }).catch(()=>{if(alive&&cloudDemoEnabled&&!stop)stop=startCloudSync(snapshotReady);showApp();});
     return()=>{alive=false;if(deadline)clearTimeout(deadline);stop?.();};
   },[]);
   return <ConvexProvider client={convexClient}><InitialSyncContext.Provider value={pending}>

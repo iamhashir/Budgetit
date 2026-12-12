@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { LinearGradient } from 'expo-linear-gradient';
-import { SymbolView } from 'expo-symbols';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import type { RootTabParamList, RootStackParamList } from '../navigation/types';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useExpenseMenu } from '../hooks/useExpenseMenu';
@@ -50,12 +50,12 @@ export function HomeScreen({navigation}: BottomTabScreenProps<RootTabParamList,'
         {summary.count>0 && <CategoryBreakdown categories={summary.categories} selected={category} onSelect={selectCategory}/>}
         <View style={styles.section}>
           <Text accessibilityRole="header" style={[styles.title,{color:colors.text}]}>Recent expenses</Text>
-          {category && <LiquidPressable profile="capsule" highlightRadius={radii.pill} accessibilityRole="button" accessibilityLabel={category+', clear filter'} onPress={()=>selectCategory(null)} style={[styles.filter,{backgroundColor:colors.primarySoft}]}><Text style={{color:colors.text,fontWeight:'700'}}>{category}</Text><SymbolView name={{ios:'xmark',android:'close',web:'close'}} size={15} tintColor={colors.text}/></LiquidPressable>}
+          {category && <LiquidPressable profile="capsule" highlightRadius={radii.pill} accessibilityRole="button" accessibilityLabel={category+', clear filter'} onPress={()=>selectCategory(null)} style={[styles.filter,{backgroundColor:colors.primarySoft}]}><Text style={{color:colors.text,fontWeight:'700'}}>{category}</Text><Ionicons name={'close'} size={15} color={colors.text}/></LiquidPressable>}
         </View>
         {filtered.slice(0,PAGE_SIZE).map(expense=><ExpenseRow key={expense.id} expense={expense} disabled={refreshing||actions.busy} onMenu={()=>menu.open(expense)} onPress={()=>actions.open(expense)}/>)}
         {filtered.length>0 && <LiquidPressable profile="capsule" highlightRadius={radii.md} accessibilityRole="button" onPress={()=>root?.navigate('Transactions',{period,category})} style={[styles.action,{backgroundColor:colors.primarySoft}]}><Text style={{color:colors.text,fontWeight:'800'}}>View all ({filtered.length})</Text></LiquidPressable>}
         {!filtered.length && <View style={[styles.state,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>
-          <SymbolView name={{ios:'tray',android:'receipt_long',web:'receipt_long'}} size={34} tintColor={colors.primary}/>
+          <Ionicons name={'receipt-outline'} size={34} color={colors.primary}/>
           <Text style={{color:colors.mutedText,fontWeight:'600'}}>No expenses</Text>
           <LiquidPressable profile="capsule" highlightRadius={radii.md} accessibilityRole="button" onPress={()=>navigation.navigate('Add')} style={styles.add}>
             <LinearGradient colors={colors.bubbleGradient} style={styles.action}><Text style={{color:colors.activeText,fontWeight:'800'}}>Add expense</Text></LinearGradient>

@@ -1,7 +1,7 @@
 import type { PropsWithChildren } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { SymbolView } from 'expo-symbols';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { LiquidPressable } from '../ui/motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -51,7 +51,7 @@ export function ScreenShell({ title, children, compact = false, onBack, standalo
 
       <SafeAreaView edges={standalone ? ['top','left','right','bottom'] : ['top', 'left', 'right']} style={styles.safeArea}>
         <View style={[styles.content, standalone && {paddingBottom:spacing.sm}]}>
-          {compact ? <View style={styles.compactHeader}>{onBack && <LiquidPressable profile="subtle" highlightRadius={radii.pill} accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={[styles.back,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}><SymbolView name={{ios:'chevron.left',android:'chevron_left',web:'chevron_left'}} size={24} tintColor={colors.text}/></LiquidPressable>}<Text accessibilityRole="header" style={[styles.compactTitle, { color: colors.text }]}>{title}</Text></View> : <View style={[styles.headerShadow, { shadowColor: colors.navShadow }]}>
+          {compact ? <View style={styles.compactHeader}>{onBack && <LiquidPressable profile="subtle" highlightRadius={radii.pill} accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={[styles.back,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}><Ionicons name={'chevron-back'} size={24} color={colors.text}/></LiquidPressable>}<Text accessibilityRole="header" style={[styles.compactTitle, { color: colors.text }]}>{title}</Text></View> : <View style={[styles.headerShadow, { shadowColor: colors.navShadow }]}>
             <LinearGradient
               colors={colors.navRimGradient}
               start={{ x: 0, y: 0 }}

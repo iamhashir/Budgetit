@@ -90,3 +90,37 @@ test('queue failure rolls back expense and draft; local-only mode needs no queue
     assert.equal((await local.repo.getAll()).length,1);
   }finally{local.sql.close();}
 });
+
+test('first cloud startup completes only after the final persisted page, including an empty snapshot',async()=>{
+ for(const pages of [[{page:[],isDone:true,continueCursor:''}],[{page:[],isDone:false,continueCursor:'next'},{page:[],isDone:true,continueCursor:''}]]){
+  const {db,sql,outbox,repo}=setup();
+  let pulled=0,merged=0,releaseSecond,secondRequested;
+  const second=new Promise(resolve=>{releaseSecond=resolve;});
+  const waiting=new Promise(resolve=>{secondRequested=resolve;});
+  const client={watchQuery:()=>({onUpdate:()=>()=>{}}),query:async()=>{
+    const index=pulled++;
+    if(index===1){secondRequested();await second;}
+    return pages[index];
+  }};
+  const {startCloudSync}=load(source('src/convex/syncWorker.ts'),{
+    './client':{convexClient:client},'./expenseApi':{expenseApi:{snapshot:'snapshot',revision:'revision'}},
+    '../database/client':{getDatabase:async()=>db},'../database/writeQueue':{serializeWrite},
+    '../repositories/expenseRepository':{expenseRepository:{subscribe:()=>()=>{},invalidate:()=>{}}},
+    '../repositories/cloudOutbox':{...outbox,mergeCloudPage:async page=>{merged++;return outbox.mergeCloudPage(page);}},
+  });
+  let ready;
+  const completed=new Promise(resolve=>{ready=resolve;});
+  const stop=startCloudSync(ready);
+  try{
+    if(pages.length===2){
+      await waiting;
+      assert.equal(merged,1);
+      assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM cloud_bootstrap').get().n,0);
+      releaseSecond();
+    }
+    await completed;
+    assert.equal(merged,pages.length);
+    assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM cloud_bootstrap').get().n,1);
+  }finally{stop();sql.close();}
+ }
+});
