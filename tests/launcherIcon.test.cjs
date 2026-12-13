@@ -48,3 +48,12 @@ test('Expo and tracked Android launcher resources are valid matching PNGs',()=>{
    assert.equal(xml.includes('<monochrome '),version===33);
  }
 });
+
+test('startup uses the same static brand image as the launcher before icon fonts load',()=>{
+ const {expo}=JSON.parse(read('app.json'));
+ const startup=read('src/screens/StartupScreen.tsx').toString();
+ assert.ok(startup.includes("require('../../"+expo.icon.replace(/^\.\//,'')+"')"));
+ assert.ok(!startup.includes('wallet-outline'));
+ assert.ok(!startup.includes('iconsReady'));
+ assert.ok(read(res+'values/styles.xml').toString().includes('@color/budgetit_launcher_background'));
+});

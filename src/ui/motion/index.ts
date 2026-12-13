@@ -10,3 +10,5 @@ export { LiquidSwipeRow } from './LiquidSwipeRow';
 export { LoadingSkeleton } from './LoadingSkeleton';
 
 export { MotionSheet, type SheetProfile } from './MotionSheet';
+
+export { TabSwipeScreen } from './TabSwipeScreen';

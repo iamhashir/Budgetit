@@ -12,7 +12,7 @@ import { useExpenseActions } from '../hooks/useExpenseActions';
 import { UndoBanner } from '../components/transactions/UndoBanner';
 import type { Category } from '../database/schema';
 import { radii, spacing, useDesignSystem } from '../theme';
-import { LiquidPressable, LoadingSkeleton } from '../ui/motion';
+import { LiquidPressable, LoadingSkeleton,TabSwipeScreen } from '../ui/motion';
 import { currentMonth, type Month } from '../services/spending';
 import { useMonthlySpending } from '../hooks/useMonthlySpending';
 import { ScreenShell } from './ScreenShell';
@@ -36,7 +36,7 @@ export function HomeScreen({navigation}: BottomTabScreenProps<RootTabParamList,'
   const filtered=category ? expenses.filter(expense=>expense.category===category) : expenses;
   function selectMonth(next:Month){setPeriod(next);setCategory(null);actions.close();}
   function selectCategory(next:Category|null){setCategory(next);}
-  return <ScreenShell title="Home" compact>
+  return <TabSwipeScreen disabled={actions.busy||actions.visible||menu.visible}><ScreenShell title="Home" compact>
     <ScrollView style={styles.flex} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} colors={[colors.primary]}/>} >
       <MonthSelector period={period} onChange={selectMonth} onDay={(next,day)=>{selectMonth(next);root?.navigate('Transactions',{period:next,category:null,day});}}/>
       {initialCloudPending&&<Text accessibilityLiveRegion="polite" style={{color:colors.mutedText,fontSize:12}}>Local data · Sync pending</Text>}
@@ -66,7 +66,7 @@ export function HomeScreen({navigation}: BottomTabScreenProps<RootTabParamList,'
     {actions.undo&&<UndoBanner busy={actions.busy} error={actions.visible?'':actions.error} restore={()=>void actions.restore()}/>}
     <ExpenseContextMenu expense={menu.expense} visible={menu.visible} close={menu.close} onClosed={menu.closed} choose={menu.choose}/>
     <ExpenseDetails confirmDelete={actions.confirmDelete} expense={actions.detail} visible={actions.visible} close={actions.close} onClosed={actions.closed} edit={()=>actions.edit(id=>root?.navigate('EditExpense',{id}))} remove={()=>void actions.remove()} busy={actions.busy} error={actions.error}/>
-  </ScreenShell>;
+  </ScreenShell></TabSwipeScreen>;
 }
 const styles=StyleSheet.create({
   flex:{flex:1},

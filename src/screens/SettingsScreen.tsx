@@ -4,14 +4,14 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { ScreenShell } from './ScreenShell';
 import { CategoryManager } from '../components/expense/CategoryManager';
 import { useCategories } from '../hooks/useCategories';
-import { LiquidPressable } from '../ui/motion';
+import { LiquidPressable,TabSwipeScreen } from '../ui/motion';
 import { radii,spacing,useDesignSystem } from '../theme';
 
 export function SettingsScreen(){
   const {colors}=useDesignSystem();
   const {categories,ready,error,retry}=useCategories();
   const [visible,setVisible]=useState(false);
-  return <ScreenShell title="Settings">
+  return <TabSwipeScreen disabled={visible}><ScreenShell title="Settings">
     <LiquidPressable profile="standard" accessibilityRole="button" accessibilityLabel="Manage categories" disabled={!ready} onPress={()=>setVisible(true)}
       style={[styles.row,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>
       <View style={[styles.icon,{backgroundColor:colors.primarySoft}]}><Ionicons name="pricetags-outline" size={24} color={colors.primary}/></View>
@@ -20,7 +20,7 @@ export function SettingsScreen(){
     </LiquidPressable>
     {error&&<LiquidPressable profile="subtle" onPress={retry} accessibilityRole="button" style={styles.row}><Text style={{color:colors.danger}}>Unable to load categories · Retry</Text></LiquidPressable>}
     <CategoryManager visible={visible} categories={categories} close={()=>setVisible(false)}/>
-  </ScreenShell>;
+  </ScreenShell></TabSwipeScreen>;
 }
 const styles=StyleSheet.create({
  row:{minHeight:64,flexDirection:'row',alignItems:'center',gap:spacing.md,padding:spacing.md,borderRadius:radii.lg,borderWidth:1},

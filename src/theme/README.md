@@ -112,4 +112,8 @@ The shadow-depth refinement uses a static central backdrop scrim and long ambien
 
 ## Launcher identity
 
-The Budgetit wallet/checkmark icon uses the existing purple-to-pink brand gradient on a deep plum background. See `assets/README.md` for matching Expo and native Android resources. Themed Android icons use a monochrome silhouette with transparent details. No changes to in-app iconography or layout.
+The Budgetit stacked-banknotes cash icon uses the existing purple-to-pink brand gradient on a deep plum background. See `assets/README.md` for matching Expo and native Android resources. Themed Android icons use a monochrome silhouette with transparent details. No changes to in-app iconography or layout.
+
+## Root tab swipe and unified branding
+
+`TabSwipeScreen` wraps only the three root scenes. A horizontal pan must pass direction and distance/flick thresholds in motion.tabSwipe; the pure resolver chooses at most one adjacent tab. The existing tab router and GlassTabBar remain the source of selection; native tab shift animation respects reduced motion. Disable the gesture while the keyboard, sheets or busy form states are active. Preserve scroll and draft state. StartupScreen loads the exact Expo icon PNG, independent of font readiness; the native Android launch background uses the matching brand color. Verify launcher masks and swipe arbitration on a physical device.

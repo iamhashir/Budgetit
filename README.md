@@ -267,3 +267,5 @@ Glass depth refinement: shared light/dark material tokens, softer expense-screen
 The material depth follow-up reduces resting glare, adds a soft backdrop scrim and longer ambient fades, and separates control/panel/action/navigation elevation through shared tokens. No functional or database changes.
 
 Budgetit includes a custom launcher icon for Expo and tracked native Android builds, including adaptive masks and Android 13+ themed icons. Existing app package ID and data remain unchanged. No extra setup or backend deployment is needed; rebuild and install the APK to see it.
+
+Root tabs now support adjacent left/right swipes alongside the floating tab bar. The launcher and startup screen share the stacked-cash brand mark; adaptive/themed system icons use matching geometry. No dependency or backend changes.
