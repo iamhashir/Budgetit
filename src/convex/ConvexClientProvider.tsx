@@ -40,6 +40,6 @@ export function ConvexClientProvider({children}:PropsWithChildren){
     return()=>{alive=false;if(deadline)clearTimeout(deadline);stop?.();};
   },[]);
   return <ConvexProvider client={convexClient}><InitialSyncContext.Provider value={pending}>
-    {ready&&(fontsLoaded||fontError)?children:<StartupScreen iconsReady={fontsLoaded}/>}
+    {ready&&(fontsLoaded||fontError)?children:<StartupScreen/>}
   </InitialSyncContext.Provider></ConvexProvider>;
 }

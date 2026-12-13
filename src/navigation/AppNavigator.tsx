@@ -17,12 +17,14 @@ import { GlassTabBar } from './GlassTabBar';
 const Tab = createBottomTabNavigator<RootTabParamList>();
 
 function Tabs() {
+  const reduced=useReducedMotion();
   return (
     <Tab.Navigator
       initialRouteName="Home"
       tabBar={(props) => <GlassTabBar {...props} />}
       screenOptions={{
         headerShown: false,
+        animation:reduced?'none':'shift',
         tabBarHideOnKeyboard: true,
         sceneStyle: {
           backgroundColor: 'transparent',

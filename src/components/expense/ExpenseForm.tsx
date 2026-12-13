@@ -25,7 +25,7 @@ import { resolveEntryLayout } from '../../theme/entryLayout';
 import { GlassFinish,glassSurface } from '../../ui/surfaces/GlassFinish';
 import { EntryProgress } from './EntryProgress';
 import { canVisitEntryStage,furthestEntryStage,afterAmount,type EntryStage as Stage } from '../../services/entryProgress';
-export function ExpenseForm({initial,repeat=false,onSaved}:{initial?:Expense;repeat?:boolean;onSaved?:()=>void}){
+export function ExpenseForm({initial,repeat=false,onSaved,onSwipeBlockedChange}:{initial?:Expense;repeat?:boolean;onSaved?:()=>void;onSwipeBlockedChange?:(blocked:boolean)=>void}){
   const {colors}=useDesignSystem();
   const {fontScale}=useWindowDimensions();
   const [viewport,setViewport]=useState({width:0,height:0});
@@ -50,6 +50,7 @@ export function ExpenseForm({initial,repeat=false,onSaved}:{initial?:Expense;rep
   const scroll=useRef<ScrollView>(null);
   useEffect(()=>()=>{if(timer.current)clearTimeout(timer.current);},[]);
   const disabled=!ready||saving||saved||categoryActive||dateActive||merchantBusy;
+  useEffect(()=>{onSwipeBlockedChange?.(disabled);},[disabled,onSwipeBlockedChange]);
   const historical=Boolean(initial&&!repeat&&category===initial.category);
   const selected=historical||categories.includes(category)?category:'';
   const amountCents=parseAmountCents(finishAmount(amount));
