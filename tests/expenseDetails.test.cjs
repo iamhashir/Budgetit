@@ -1,0 +1,21 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {load}=require('./loadTypeScript.cjs');
+const root=path.resolve(__dirname,'..');
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+test('expense details use compact sheet and independent destructive overlay',()=>{
+ const {motion}=load(path.join(root,'src/theme/tokens/motion.ts'));
+ assert.deepEqual(motion.sheet.snapPoints.details,['48%','86%']);
+ const details=read('src/components/home/ExpenseDetails.tsx');
+ assert.match(details,/MotionOverlay inline/);
+ assert.match(details,/onPress=\{openAlert\}/);
+ assert.match(details,/onPress=\{remove\}/);
+ assert.equal((details.match(/onPress=\{remove\}/g)||[]).length,1);
+ assert.match(details,/overlay=\{alert\}/);
+ assert.match(details,/dismissEnabled=\{!busy&&!alertActive\}/);
+ const sheet=read('src/ui/motion/MotionSheet.tsx');
+ assert.match(sheet,/latest.current.overlay.onBack\(\)/);
+ assert.match(sheet,/importantForAccessibility=\{overlay\?'no-hide-descendants'/);
+});

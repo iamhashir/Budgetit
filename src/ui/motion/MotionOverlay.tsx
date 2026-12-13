@@ -14,10 +14,12 @@ type Props = PropsWithChildren<{
   profile?: OverlayProfile;
   panelStyle?: StyleProp<ViewStyle>;
   backdropColor?: string;
+  /** Render inside an existing native modal, avoiding nested modal windows. */
+  inline?: boolean;
 }>;
 
 // Keep the modal mounted through its exit animation. Layout and copy stay caller-owned.
-export function MotionOverlay({ visible, onDismiss, onClosed, dismissEnabled = true, profile = 'dialog', panelStyle, backdropColor = '#00000066', children }: Props) {
+export function MotionOverlay({ visible, onDismiss, onClosed, dismissEnabled = true, profile = 'dialog', panelStyle, backdropColor = '#00000066', inline=false, children }: Props) {
   const reduced = useReducedMotion();
   const preset = motion.overlay[profile];
   const [mounted, setMounted] = useState(visible);
@@ -69,16 +71,17 @@ export function MotionOverlay({ visible, onDismiss, onClosed, dismissEnabled = t
   }));
   const dim = useAnimatedStyle(() => ({ opacity: backdropOpacity.value }));
 
-  return <Modal visible={mounted} transparent animationType="none" onRequestClose={requestClose}>
-    <View pointerEvents={visible ? 'auto' : 'none'} style={[styles.root, styles.center]}>
+  if(!mounted)return null;
+  const content=<View pointerEvents={inline||visible ? 'auto' : 'none'} style={[styles.root, styles.center,inline&&styles.inline]}>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: backdropColor }, dim]}/>
       <Pressable accessibilityRole="button" accessibilityLabel="Close" disabled={!closeAllowed} onPress={requestClose} style={StyleSheet.absoluteFill}/>
       <Animated.View accessibilityViewIsModal style={[styles.panel, panelStyle, panelMotion]}>{children}</Animated.View>
-    </View>
-  </Modal>;
+    </View>;
+  return inline?content:<Modal visible={mounted} transparent animationType="none" onRequestClose={requestClose}>{content}</Modal>;
 }
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  inline: {...StyleSheet.absoluteFill,zIndex:1},
   center: { justifyContent: 'center', paddingHorizontal: 24 },
   panel: { maxHeight: '90%', flexShrink: 1 },
 });

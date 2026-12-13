@@ -33,7 +33,7 @@ export const motion = {
   },
   touch: { tiltDegrees: 1.2, lateralShift: 2, bloomStart: 0.75, bloomEnd: 1.4 },
   sheet: {
-    snapPoints: { standard: ['60%', '94%'], keypad: ['74%', '94%'], calendar: ['65%', '94%'] },
+    snapPoints: { standard: ['60%', '94%'], details: ['48%', '86%'], keypad: ['74%', '94%'], calendar: ['65%', '94%'] },
     resistance: 2.5,
     backdropOpacity: 0.48,
     handleHeight: 28,

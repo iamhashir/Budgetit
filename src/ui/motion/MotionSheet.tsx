@@ -15,18 +15,19 @@ type Props = PropsWithChildren<{
   dismissEnabled?: boolean;
   profile?: SheetProfile;
   header?: React.ReactNode;
+  overlay?: {content:React.ReactNode;onBack:()=>void};
 }>;
 
 // Native Modal keeps Back handling and accessibility isolation. Gorhom owns
 // the sheet's movement, scroll coordination, backdrop and velocity physics.
-export function MotionSheet({visible,onDismiss,onClosed,dismissEnabled=true,profile='standard',header,children}:Props) {
+export function MotionSheet({visible,onDismiss,onClosed,dismissEnabled=true,profile='standard',header,overlay,children}:Props) {
   const {colors}=useDesignSystem();
   const reduced=useReducedMotion();
   const insets=useSafeAreaInsets();
   const sheet=useRef<BottomSheet>(null);
   const [mounted,setMounted]=useState(visible);
-  const latest=useRef({visible,onDismiss,onClosed,dismissEnabled});
-  latest.current={visible,onDismiss,onClosed,dismissEnabled};
+  const latest=useRef({visible,onDismiss,onClosed,dismissEnabled,overlay});
+  latest.current={visible,onDismiss,onClosed,dismissEnabled,overlay};
   const closed=useRef(false);
   const wasMounted=useRef(mounted);
   const snapPoints=useMemo(()=>[...motion.sheet.snapPoints[profile]],[profile]);
@@ -59,6 +60,7 @@ export function MotionSheet({visible,onDismiss,onClosed,dismissEnabled=true,prof
     if(mounted)wasMounted.current=true;
   },[visible,mounted,finish]);
   const requestClose=useCallback(()=>{
+    if(latest.current.visible&&latest.current.overlay){latest.current.overlay.onBack();return;}
     if(!latest.current.visible||!latest.current.dismissEnabled||closeRequested.current)return;
     closeRequested.current=true;
     latest.current.onDismiss();
@@ -69,6 +71,7 @@ export function MotionSheet({visible,onDismiss,onClosed,dismissEnabled=true,prof
   return <Modal transparent animationType="none" visible={mounted} onRequestClose={requestClose}>
     {mounted&&<GestureHandlerRootView style={styles.root}>
       <View style={styles.root} accessibilityViewIsModal>
+        <View style={styles.root} pointerEvents={overlay?'none':'auto'} importantForAccessibility={overlay?'no-hide-descendants':'auto'} accessibilityElementsHidden={Boolean(overlay)}>
         <BottomSheet ref={sheet} index={0} snapPoints={snapPoints} enableDynamicSizing={false}
           animateOnMount={!reduced} overrideReduceMotion={reduced?ReduceMotion.Always:ReduceMotion.System}
           enablePanDownToClose={dismissEnabled&&!reduced}
@@ -78,14 +81,16 @@ export function MotionSheet({visible,onDismiss,onClosed,dismissEnabled=true,prof
           keyboardBehavior="interactive" keyboardBlurBehavior="restore" android_keyboardInputMode="adjustResize"
           topInset={insets.top} onChange={index=>{if(index>=0)opened.current=true;}} onClose={finish}
           backdropComponent={backdrop}
-          backgroundStyle={{backgroundColor:colors.surface,borderTopLeftRadius:radii.lg,borderTopRightRadius:radii.lg,borderWidth:1,borderColor:colors.border}}
+          backgroundStyle={{backgroundColor:profile==='details'?colors.material.base:colors.surface,borderTopLeftRadius:radii.lg,borderTopRightRadius:radii.lg,borderWidth:1,borderColor:profile==='details'?colors.material.edge:colors.border}}
           handleStyle={{height:motion.sheet.handleHeight,justifyContent:'center'}}
           handleIndicatorStyle={{backgroundColor:colors.mutedText,width:36,height:4}}>
           <BottomSheetScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} stickyHeaderIndices={header?[0]:undefined}
             contentContainerStyle={{paddingHorizontal:spacing.lg,paddingBottom:Math.max(insets.bottom,spacing.md)+spacing.md}}>
-            {header&&<View style={{backgroundColor:colors.surface}}>{header}</View>}{children}
+            {header&&<View style={{backgroundColor:profile==='details'?colors.material.base:colors.surface}}>{header}</View>}{children}
           </BottomSheetScrollView>
         </BottomSheet>
+        </View>
+        {overlay?.content}
       </View>
     </GestureHandlerRootView>}
   </Modal>;
