@@ -10,7 +10,7 @@ import { LiquidPressable } from '../../ui/motion';
 export function AmountEntry({value,onKey,disabled,layout}:{value:string;onKey:(key:string)=>void;disabled:boolean;layout:EntryLayout}){
   const {colors}=useDesignSystem();
   return <View style={[styles.content,{gap:layout.gap}]}>
-    <View style={[styles.hero,glassSurface(colors.material,radii.xl),{paddingVertical:layout.gap,paddingHorizontal:spacing.md}]} accessible accessibilityLabel={'Expense amount, AED '+(value||'0.00')}>
+    <View style={[styles.hero,glassSurface(colors.material,radii.xl,colors.material.edge,'panel'),{paddingVertical:layout.gap,paddingHorizontal:spacing.md}]} accessible accessibilityLabel={'Expense amount, AED '+(value||'0.00')}>
       <GlassFinish radius={radii.xl}/>
       <Text style={{color:colors.mutedText,fontSize:components.entry.amount.labelSize,fontWeight:'600'}}>Expense amount</Text>
       <View style={styles.amountRow}>
@@ -35,7 +35,7 @@ const styles=StyleSheet.create({
  hero:{flexGrow:1,minHeight:components.entry.amount.heroMinHeight,alignItems:'center',justifyContent:'center',gap:spacing.sm},
  amountRow:{flexDirection:'row',alignItems:'baseline',justifyContent:'center',gap:spacing.xs,maxWidth:'100%'},
  amount:{fontWeight:'800',fontVariant:['tabular-nums'],flexShrink:1},
- accent:{width:components.entry.amount.accentWidth,height:components.entry.progress.trackHeight,borderRadius:radii.pill},
+ accent:{width:components.entry.amount.accentWidth,height:components.entry.amount.accentHeight,borderRadius:radii.pill},
  row:{flexDirection:'row'},
  key:{alignItems:'center',justifyContent:'center'},
 });

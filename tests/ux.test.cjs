@@ -100,3 +100,20 @@ test('glass foreground has opaque bases and readable text on gradient stops',()=
    for(const bg of m.backdrop)assert.ok(ratio(m.edge,bg)>=2);
  }
 });
+
+test('glass elevation separates panel, key, action and navigation without bright resting highlights',()=>{
+ const {glassMaterials}=load(path.resolve(__dirname,'../src/theme/tokens/material.ts'));
+ const {components}=load(path.resolve(__dirname,'../src/theme/tokens/components.ts'));
+ const {depth}=components.material;
+ assert.ok(depth.panel.elevation>depth.control.elevation);
+ assert.ok(depth.action.elevation>depth.control.elevation);
+ assert.ok(depth.nav.elevation>depth.panel.elevation);
+ assert.ok(depth.control.y>0);
+ assert.ok(glassMaterials.dark.shadowOpacity>glassMaterials.light.shadowOpacity);
+ const alpha=s=>Number(s.slice(s.lastIndexOf(',')+1,-1));
+ assert.ok(alpha(glassMaterials.dark.highlight)<=0.08);
+ assert.ok(alpha(glassMaterials.dark.actionHighlight)<=0.08);
+ assert.ok(alpha(glassMaterials.dark.scrim[1])>alpha(glassMaterials.dark.scrim[0]));
+ assert.equal(components.material.ambientStops.length,glassMaterials.dark.ambientPurple.length);
+ assert.equal(components.material.scrimStops.length,glassMaterials.dark.scrim.length);
+});

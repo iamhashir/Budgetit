@@ -24,6 +24,7 @@ import { components,motion, palette, radii, typography } from '../theme/theme';
 
 import { tapFeedback, useReducedMotion } from '../ui/motion';
 
+import { materialShadow } from '../ui/surfaces/GlassFinish';
 import { useKeyboardVisible } from '../hooks/useKeyboardVisible';
 const navTokens=components.navigation;
 const BAR_PADDING = navTokens.bar.contentPadding;
@@ -395,9 +396,9 @@ export function GlassTabBar({ state, descriptors, navigation, insets }: BottomTa
       pointerEvents="box-none"
       style={[styles.root, { paddingBottom: bottomInset }]}
     >
-      <View style={[styles.shadowWrap, { shadowColor: colors.navShadow }]}>
+      <View style={[styles.shadowWrap,materialShadow(colors.material,'nav'),{backgroundColor:colors.material.base}]}>
         <LinearGradient
-          colors={colors.navRimGradient}
+          colors={colors.material.navEdge}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={[styles.rim,{backgroundColor:colors.material.edge}]}
@@ -534,10 +535,6 @@ const styles = StyleSheet.create({
   },
   shadowWrap: {
     borderRadius: navTokens.bar.radius,
-    shadowOffset: { width: 0, height: 15 },
-    shadowOpacity: 0.34,
-    shadowRadius: 28,
-    elevation: 18,
   },
   rim: {
     height: navTokens.bar.height,
@@ -551,11 +548,10 @@ const styles = StyleSheet.create({
   },
   topGlassLine: {
     position: 'absolute',
-    top: 1,
-    left: 26,
-    right: 26,
-    height: 1,
-    opacity: 0.72,
+    top: navTokens.bar.topShineHeight,
+    left: navTokens.bar.topShineInset,
+    right: navTokens.bar.topShineInset,
+    height: navTokens.bar.topShineHeight,
   },
   trail: {
     position: 'absolute',
