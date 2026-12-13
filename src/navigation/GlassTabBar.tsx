@@ -50,10 +50,10 @@ function getIconName(routeName: string, focused: boolean) {
       return focused
         ? ('add-circle' as const)
         : ('add-circle-outline' as const);
-    case 'Settings':
+    case 'Insights':
       return focused
-        ? ('settings' as const)
-        : ('settings-outline' as const);
+        ? ('bar-chart' as const)
+        : ('bar-chart-outline' as const);
     default:
       return 'ellipse-outline' as const;
   }

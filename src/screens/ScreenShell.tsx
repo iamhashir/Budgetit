@@ -57,7 +57,7 @@ export function ScreenShell({ title, children, compact = false, onBack, standalo
         />
       </View></>}
 
-      <SafeAreaView edges={standalone ? ['top','left','right','bottom'] : ['top', 'left', 'right']} style={styles.safeArea}>
+      <SafeAreaView edges={standalone ? ['left','right','bottom'] : ['left', 'right']} style={styles.safeArea}>
         <View style={[styles.content,{paddingBottom:bottomPadding}]}>
           {compact ? <View style={styles.compactHeader}>{onBack && <LiquidPressable profile="subtle" highlightRadius={radii.pill} accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={[styles.back,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}><Ionicons name={'chevron-back'} size={24} color={colors.text}/></LiquidPressable>}<Text accessibilityRole="header" style={[styles.compactTitle, { color: colors.text }]}>{title}</Text></View> : <View style={[styles.headerShadow, { shadowColor: colors.navShadow }]}>
             <LinearGradient

@@ -1,3 +1,5 @@
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../navigation/types';
 import { useState } from 'react';
 import { StyleSheet,Text,View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -7,11 +9,11 @@ import { useCategories } from '../hooks/useCategories';
 import { LiquidPressable } from '../ui/motion';
 import { radii,spacing,useDesignSystem } from '../theme';
 
-export function SettingsScreen(){
+export function SettingsScreen({navigation}: NativeStackScreenProps<RootStackParamList,'Settings'>){
   const {colors}=useDesignSystem();
   const {categories,ready,error,retry}=useCategories();
   const [visible,setVisible]=useState(false);
-  return <ScreenShell title="Settings">
+  return <ScreenShell title="Settings" compact standalone onBack={()=>navigation.goBack()}>
     <LiquidPressable profile="standard" accessibilityRole="button" accessibilityLabel="Manage categories" disabled={!ready} onPress={()=>setVisible(true)}
       style={[styles.row,{backgroundColor:colors.surfaceGlassStrong,borderColor:colors.border}]}>
       <View style={[styles.icon,{backgroundColor:colors.primarySoft}]}><Ionicons name="pricetags-outline" size={24} color={colors.primary}/></View>
