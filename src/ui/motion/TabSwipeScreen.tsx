@@ -34,8 +34,6 @@ export function TabSwipeScreen({children,disabled=false}:PropsWithChildren<{disa
       const index=resolveTabSwipe(state.index,state.routes.length,event.translationX,event.translationY,event.velocityX);
       const target=state.routes[index];
       if(!target||index===state.index||Date.now()-last.current<motion.interaction.rapidTapGuardMs)return;
-      const press=navigation.emit({type:'tabPress',target:target.key,canPreventDefault:true});
-      if(press.defaultPrevented)return;
       last.current=Date.now();
       tapFeedback();
       navigation.dispatch({...TabActions.jumpTo(target.name),target:state.key});
