@@ -12,7 +12,13 @@
     },
     "android": {
       "package": "com.iamhashir.budgetit",
-      "predictiveBackGestureEnabled": true
-    }
+      "predictiveBackGestureEnabled": true,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1A111C",
+        "monochromeImage": "./assets/monochrome-icon.png"
+      }
+    },
+    "icon": "./assets/icon.png"
   }
 }

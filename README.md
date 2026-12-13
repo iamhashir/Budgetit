@@ -265,3 +265,5 @@ Entry polish keeps prior progress while editing, groups optional details, preser
 Glass depth refinement: shared light/dark material tokens, softer expense-screen ambient gradients, opaque raised keypad/category/merchant/summary/detail surfaces and clearer floating navigation separation. Existing responsive steps, draft persistence, cloud sync and jelly interactions remain unchanged. No dependency or schema changes.
 
 The material depth follow-up reduces resting glare, adds a soft backdrop scrim and longer ambient fades, and separates control/panel/action/navigation elevation through shared tokens. No functional or database changes.
+
+Budgetit includes a custom launcher icon for Expo and tracked native Android builds, including adaptive masks and Android 13+ themed icons. Existing app package ID and data remain unchanged. No extra setup or backend deployment is needed; rebuild and install the APK to see it.
