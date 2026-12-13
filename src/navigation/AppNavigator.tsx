@@ -10,6 +10,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 
 import { AddScreen } from '../screens/AddScreen';
 import { HomeScreen } from '../screens/HomeScreen';
+import { InsightsScreen } from '../screens/InsightsScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { GlassTabBar } from './GlassTabBar';
 
@@ -40,9 +41,9 @@ function Tabs() {
         options={{ tabBarAccessibilityLabel: 'Add' }}
       />
       <Tab.Screen
-        name="Settings"
-        component={SettingsScreen}
-        options={{ tabBarAccessibilityLabel: 'Settings' }}
+        name="Insights"
+        component={InsightsScreen}
+        options={{ tabBarAccessibilityLabel: 'Insights' }}
       />
     </Tab.Navigator>
   );
@@ -54,6 +55,7 @@ export function AppNavigator() {
   const { colors } = useDesignSystem();
   return <Stack.Navigator screenOptions={{headerShown:false, animation:reduced?'none':'default', gestureEnabled:!reduced, contentStyle:{backgroundColor:colors.background}}}>
     <Stack.Screen name="Tabs" component={Tabs}/>
+    <Stack.Screen name="Settings" component={SettingsScreen}/>
     <Stack.Screen name="Transactions" component={TransactionsScreen}/>
     <Stack.Screen name="EditExpense" component={EditExpenseScreen}/>
   </Stack.Navigator>;
