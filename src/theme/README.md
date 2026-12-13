@@ -113,3 +113,7 @@ The shadow-depth refinement uses a static central backdrop scrim and long ambien
 ## Launcher identity
 
 The Budgetit wallet/checkmark icon uses the existing purple-to-pink brand gradient on a deep plum background. See `assets/README.md` for matching Expo and native Android resources. Themed Android icons use a monochrome silhouette with transparent details. No changes to in-app iconography or layout.
+
+## Expense details and destructive confirmation
+
+The details sheet uses `motion.sheet.snapPoints.details` (48% / 86%) and one compact receipt surface. Its actions remain visible beneath a centered delete confirmation. `MotionOverlay inline` renders within the existing `MotionSheet` native modal, avoiding nested windows; the sheet blocks interaction and accessibility while the alert is active and routes hardware Back to its cancellation. The alert uses existing material depth and danger tokens, existing persistence lock and undo flow. Other sheet profiles are unchanged.

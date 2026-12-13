@@ -31,6 +31,7 @@ export const components = {
     ambientStops:[0,0.42,1] as const,
     scrimStops:[0,0.5,1] as const,
   },
+  details: {amountSize:28,iconSurface:48,iconSize:25,alertIconSize:24,dialogMaxWidth:380,dialogTitleSize:21,dialogAmountSize:16,actionMinWidth:120},
   entry: {
     maxWidth: 560,
     sectionGap: { compact: spacing.sm, regular: spacing.md, expanded: spacing.lg },
